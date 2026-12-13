@@ -102,7 +102,12 @@ export default function App() {
   useEffect(() => {
     setAdminReturn(getAdminReturn())
     if (profile && !profile.is_admin && (tab === 'moderation' || tab === 'demo-profiles')) {
-      setTab('galleries')
+      setTab('feed')
+      setViewingProfileId(null)
+    }
+    // Contratante não tem Meus Álbuns: se cair nessa aba, vai para o Feed.
+    if (profile?.account_type === 'contractor' && tab === 'galleries') {
+      setTab('feed')
       setViewingProfileId(null)
     }
   }, [session, profile, tab])
