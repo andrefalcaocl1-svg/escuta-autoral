@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://acpfzjwguloxvlrpuupm.supabase.co'
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -67,12 +67,12 @@ export default async function handler(req, res) {
   const note = await notificationFor(table, type, record, oldRecord)
   if (!note?.userId) { res.status(200).json({ skipped: true }); return }
 
-  webpush.setVapidDetails('mailto:galerianudista@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE)
+  setVapidDetails('mailto:galerianudista@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE)
   const subs = await supabaseGet(`push_subscriptions?user_id=eq.${note.userId}&select=id,subscription`)
   let sent = 0
   for (const sub of subs) {
     try {
-      await webpush.sendNotification(sub.subscription, JSON.stringify({
+      await sendNotification(sub.subscription, JSON.stringify({
         title: 'Escuta Autoral', body: note.body, url: '/', badge: 1,
       }))
       sent += 1
