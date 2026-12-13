@@ -289,7 +289,10 @@ export default function MyGalleries({ userId, project }: { userId: string; proje
                   <span className="badge" style={{ marginLeft: 6 }}>Comunidade: {communityNames[g.community_id]}</span>
                 )}
                 <p className="muted">{g.description || 'Sem descrição.'}</p>
-                <AlbumLikeButton albumId={g.id} userId={userId} />
+                <span className="row" style={{ flexWrap: 'wrap' }}>
+                  <AlbumLikeButton albumId={g.id} userId={userId} />
+                  <ShareAlbumButton albumId={g.id} albumTitle={g.title} userId={userId} projectId={g.project_id} />
+                </span>
               </div>
               <div className="row">
                 <button onClick={() => setSelected(g)}>Abrir</button>

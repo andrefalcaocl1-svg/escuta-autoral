@@ -74,6 +74,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
             <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
               <button onClick={() => void openAlbum(item)}>🎧 Ouvir álbum</button>
               <AlbumLikeButton albumId={item.gallery_id} userId={userId} />
+              <ShareAlbumButton albumId={item.gallery_id} albumTitle={item.title} userId={userId} />
               <ReportButton galleryId={item.gallery_id} galleryTitle={item.title} ownerId={item.owner_id} userId={userId} />
             </div>
           </div>
