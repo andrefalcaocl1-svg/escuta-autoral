@@ -1543,11 +1543,11 @@ grant select on public.admin_demo_log to authenticated;
 -- aplicar em bancos que já existem.
 -- ---------------------------------------------------------------------------
 revoke select, insert, update, delete on public.profiles from anon, authenticated;
-grant select (id, display_name, bio, avatar_url, created_at)
+grant select (id, display_name, bio, city, avatar_url, created_at)
   on public.profiles to authenticated;
-grant insert (id, email, display_name, bio, avatar_url, created_at, updated_at)
+grant insert (id, email, display_name, bio, city, avatar_url, created_at, updated_at)
   on public.profiles to authenticated;
-grant update (display_name, bio, avatar_url, updated_at)
+grant update (display_name, bio, city, avatar_url, updated_at)
   on public.profiles to authenticated;
 
 -- ============================================================
@@ -1885,3 +1885,4 @@ create policy "profile_photos_delete_own" on public.profile_photos
 -- Escuta Autoral — Cidade do artista no perfil
 -- ============================================================
 alter table public.profiles add column if not exists city text not null default '';
+grant select (city), update (city) on public.profiles to authenticated;
