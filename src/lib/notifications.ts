@@ -193,6 +193,16 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
           text: `Você faz parte do projeto “${projectName.get(m.project_id) ?? ''}”` })
       }
     }
+    // Mensagens no chat dos seus projetos avisam na sua conta pessoal.
+    const { data: projectMsgs } = await client.from('project_messages')
+      .select('id, project_id, sender_id, body, created_at')
+      .in('project_id', projectIds).neq('sender_id', userId)
+      .order('created_at', { ascending: false }).limit(30)
+    for (const msg of ((projectMsgs as { id: string; project_id: string; sender_id: string; body: string; created_at: string }[]) ?? [])) {
+      nameIds.add(msg.sender_id)
+      items.push({ id: `project-msg-${msg.id}`, icon: '💬', tab: 'chat', at: msg.created_at,
+        text: `{${msg.sender_id}} mandou mensagem no projeto “${projectName.get(msg.project_id) ?? ''}”: ${msg.body.slice(0, 80)}` })
+    }
     for (const r of ((requests as { id: string; project_id: string; user_id: string; created_at: string }[]) ?? [])) {
       nameIds.add(r.user_id)
       items.push({ id: `project-request-${r.id}`, icon: '🙋', tab: 'projects', at: r.created_at,
