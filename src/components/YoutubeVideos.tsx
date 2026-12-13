@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 export interface ProfileVideo {
@@ -36,8 +36,18 @@ export function youtubeIdFromUrl(url: string): string | null {
 
 /** Player do YouTube embutido: o vídeo abre dentro do site. */
 export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: string }) {
+  const boxRef = useRef<HTMLDivElement | null>(null)
   return (
-    <div className="youtube-embed">
+    <div className="youtube-embed" ref={boxRef}>
+      <button
+        type="button"
+        className="embed-fullscreen"
+        title="Tela inteira"
+        aria-label="Ver em tela inteira"
+        onClick={() => { void boxRef.current?.requestFullscreen?.().catch(() => undefined) }}
+      >
+        ⛶ Tela inteira
+      </button>
       <iframe
         src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
         title={title || 'Vídeo do YouTube'}

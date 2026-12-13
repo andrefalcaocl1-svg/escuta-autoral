@@ -1,4 +1,24 @@
+import { useRef, type ReactNode } from 'react'
 import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
+
+/** Moldura com botão de tela inteira para os players embutidos. */
+function FullscreenBox({ children }: { children: ReactNode }) {
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  return (
+    <div className="embed-box" ref={boxRef}>
+      <button
+        type="button"
+        className="embed-fullscreen"
+        title="Tela inteira"
+        aria-label="Ver em tela inteira"
+        onClick={() => { void boxRef.current?.requestFullscreen?.().catch(() => undefined) }}
+      >
+        ⛶ Tela inteira
+      </button>
+      {children}
+    </div>
+  )
+}
 
 /**
  * Abre o link dentro do feed quando dá: YouTube, Spotify (música,
@@ -25,6 +45,7 @@ export default function LinkEmbed({ url }: { url: string }) {
     if (['track', 'album', 'playlist', 'artist', 'episode', 'show'].includes(kind) && id) {
       const height = kind === 'track' || kind === 'episode' ? 152 : 352
       return (
+        <FullscreenBox>
         <iframe
           title="Spotify"
           src={`https://open.spotify.com/embed/${kind}/${id}`}
@@ -33,13 +54,16 @@ export default function LinkEmbed({ url }: { url: string }) {
           style={{ border: 0, borderRadius: 12, marginTop: 10 }}
           loading="lazy"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
         />
+        </FullscreenBox>
       )
     }
   }
 
   if (host === 'soundcloud.com' && parts.length >= 2) {
     return (
+      <FullscreenBox>
       <iframe
         title="SoundCloud"
         src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23f0b429`}
@@ -48,12 +72,15 @@ export default function LinkEmbed({ url }: { url: string }) {
         style={{ border: 0, borderRadius: 12, marginTop: 10 }}
         loading="lazy"
         allow="autoplay"
+        allowFullScreen
       />
+      </FullscreenBox>
     )
   }
 
   if (host === 'vimeo.com' && /^\d+$/.test(parts[0] ?? '')) {
     return (
+      <FullscreenBox>
       <div className="youtube-embed">
         <iframe
           title="Vimeo"
@@ -63,11 +90,13 @@ export default function LinkEmbed({ url }: { url: string }) {
           allowFullScreen
         />
       </div>
+      </FullscreenBox>
     )
   }
 
   if (host === 'instagram.com' && ['p', 'reel', 'tv'].includes(parts[0]) && parts[1]) {
     return (
+      <FullscreenBox>
       <iframe
         title="Instagram"
         src={`https://www.instagram.com/${parts[0]}/${parts[1]}/embed`}
@@ -77,6 +106,7 @@ export default function LinkEmbed({ url }: { url: string }) {
         loading="lazy"
         allowFullScreen
       />
+      </FullscreenBox>
     )
   }
 
