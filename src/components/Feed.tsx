@@ -421,9 +421,9 @@ export default function Feed({
                   Ver perfil
                 </button>
               )}
-              {(item.post.author_id === userId || isAdmin) && (item.post.kind === 'post' || item.post.kind === 'youtube') && (
+              {(item.post.author_id === userId || isAdmin) && (
                 <button className="danger" onClick={() => void remove(item.post)}>
-                  Apagar
+                  🗑️ Apagar post
                 </button>
               )}
             </div>
