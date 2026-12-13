@@ -1958,6 +1958,7 @@ create table if not exists public.show_applications (
   message text not null default '',
   status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   unique (call_id, artist_id)
 );
 create index if not exists idx_show_applications_call on public.show_applications (call_id);
@@ -1990,3 +1991,5 @@ create policy "show_applications_update_contractor" on public.show_applications
 drop policy if exists "show_applications_delete_own" on public.show_applications;
 create policy "show_applications_delete_own" on public.show_applications
   for delete to authenticated using (artist_id = auth.uid());
+
+alter table public.show_applications add column if not exists updated_at timestamptz not null default now();

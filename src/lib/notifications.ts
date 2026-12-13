@@ -5,7 +5,7 @@ export interface NotificationItem {
   icon: string
   text: string
   at: string
-  tab: 'friends' | 'chat' | 'feed' | 'galleries'
+  tab: 'friends' | 'chat' | 'feed' | 'galleries' | 'calls'
 }
 
 /**
@@ -93,6 +93,48 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
         const title = titleByGallery.get(galleryByPhoto.get(r.photo_id) ?? '') ?? 'seu álbum'
         items.push({ id: `photo-like-${r.id}`, icon: '❤️', tab: 'galleries', at: r.created_at, text: `{${r.user_id}} curtiu uma música do álbum “${title}”` })
       }
+    }
+  }
+
+  // Chamadas de show: candidatura nova avisa o contratante; a decisão
+  // (aceito/recusado) avisa o músico.
+  const [{ data: myCalls }, { data: myApplications }] = await Promise.all([
+    client.from('show_calls').select('id, title').eq('contractor_id', userId).limit(100),
+    client.from('show_applications').select('id, call_id, status, created_at, updated_at')
+      .eq('artist_id', userId).order('updated_at', { ascending: false }).limit(50),
+  ])
+  const myCallRows = (myCalls as { id: string; title: string }[]) ?? []
+  if (myCallRows.length) {
+    const titleByCall = new Map(myCallRows.map((c) => [c.id, c.title]))
+    const { data: incoming } = await client.from('show_applications')
+      .select('id, call_id, artist_id, created_at').in('call_id', myCallRows.map((c) => c.id))
+      .order('created_at', { ascending: false }).limit(50)
+    for (const app of ((incoming as { id: string; call_id: string; artist_id: string; created_at: string }[]) ?? [])) {
+      nameIds.add(app.artist_id)
+      const title = titleByCall.get(app.call_id) ?? 'sua chamada'
+      items.push({ id: `call-app-${app.id}`, icon: '🙋', tab: 'calls', at: app.created_at, text: `{${app.artist_id}} se candidatou à sua chamada “${title}”` })
+    }
+  }
+  const decidedApps = ((myApplications as { id: string; call_id: string; status: string; updated_at: string }[]) ?? [])
+    .filter((a) => a.status !== 'pending')
+  if (decidedApps.length) {
+    const { data: decidedCalls } = await client.from('show_calls')
+      .select('id, title, contractor_id').in('id', decidedApps.map((a) => a.call_id))
+    const callById = new Map(((decidedCalls as { id: string; title: string; contractor_id: string }[]) ?? [])
+      .map((c) => [c.id, c]))
+    for (const app of decidedApps) {
+      const call = callById.get(app.call_id)
+      if (!call) continue
+      nameIds.add(call.contractor_id)
+      items.push({
+        id: `call-decision-${app.id}-${app.status}`,
+        icon: app.status === 'accepted' ? '✅' : '📣',
+        tab: 'calls',
+        at: app.updated_at,
+        text: app.status === 'accepted'
+          ? `{${call.contractor_id}} aceitou você na chamada “${call.title}”. Bom show!`
+          : `{${call.contractor_id}} recusou sua candidatura na chamada “${call.title}”`,
+      })
     }
   }
 

@@ -131,7 +131,7 @@ export default function ShowCalls({
   async function decide(app: Application, status: 'accepted' | 'rejected') {
     if (!supabase) return
     setBusy(app.id)
-    await supabase.from('show_applications').update({ status }).eq('id', app.id)
+    await supabase.from('show_applications').update({ status, updated_at: new Date().toISOString() }).eq('id', app.id)
     setBusy('')
     await load()
   }
