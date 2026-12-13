@@ -375,39 +375,23 @@ export default function Feed({
               <p style={{ whiteSpace: 'pre-wrap', margin: '12px 0 6px' }}>{item.post.body}</p>
             )}
             {item.post.kind === 'gallery' && item.post.gallery_id && (item.post.albumTracks?.length ?? 0) > 0 && (
-              expandedAlbums.has(item.post.id) ? (
-                <div>
-                  <AlbumPlayer tracks={item.post.albumTracks ?? []} userId={userId}
-                    albumId={item.post.gallery_id} albumTitle={item.post.albumTitle ?? undefined}
-                    ownerId={item.post.albumOwnerId ?? undefined} coverPath={item.post.albumCover} />
-                  <button type="button" className="secondary"
-                    onClick={() => setExpandedAlbums((prev) => { const next = new Set(prev); next.delete(item.post.id); return next })}>
-                    ▲ Reduzir álbum
-                  </button>
-                </div>
-              ) : (
-                <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <AlbumCoverImage coverPath={item.post.albumCover} title={item.post.albumTitle ?? 'Álbum'} size={64} />
-                  <span style={{ flex: 1, minWidth: 140 }}>
-                    <strong>💿 {item.post.albumTitle}</strong>
-                    <span className="muted" style={{ display: 'block' }}>
-                      {item.post.albumTracks?.length} faixa{(item.post.albumTracks?.length ?? 0) === 1 ? '' : 's'}
-                    </span>
+              <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                <AlbumCoverImage coverPath={item.post.albumCover} title={item.post.albumTitle ?? 'Álbum'} size={64} />
+                <span style={{ flex: 1, minWidth: 140 }}>
+                  <strong>💿 {item.post.albumTitle}</strong>
+                  <span className="muted" style={{ display: 'block' }}>
+                    {item.post.albumTracks?.length} faixa{(item.post.albumTracks?.length ?? 0) === 1 ? '' : 's'}
                   </span>
-                  <button type="button" className="secondary"
-                    onClick={() => playInMiniPlayer({
-                      albumTitle: item.post.albumTitle ?? 'Álbum',
-                      coverPath: item.post.albumCover,
-                      tracks: item.post.albumTracks ?? [],
-                    })}>
-                    ▶ Ouvir
-                  </button>
-                  <button type="button"
-                    onClick={() => setExpandedAlbums((prev) => new Set(prev).add(item.post.id))}>
-                    ▼ Expandir
-                  </button>
-                </div>
-              )
+                </span>
+                <button type="button"
+                  onClick={() => playInMiniPlayer({
+                    albumTitle: item.post.albumTitle ?? 'Álbum',
+                    coverPath: item.post.albumCover,
+                    tracks: item.post.albumTracks ?? [],
+                  })}>
+                  ▶ Ouvir
+                </button>
+              </div>
             )}
             {item.post.kind === 'post' && item.post.body && (
               <p style={{ whiteSpace: 'pre-wrap', margin: '12px 0 6px' }}>{item.post.body}</p>
