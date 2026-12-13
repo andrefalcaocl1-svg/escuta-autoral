@@ -4,6 +4,7 @@ import { formatSupabaseError } from '../lib/errors'
 import { PROFILE_PUBLIC_COLUMNS, sortTracks, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
+import ShareAlbumButton from './ShareAlbumButton'
 import { AlbumCoverImage } from './AlbumCover'
 import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
@@ -115,6 +116,7 @@ export default function UserProfile({
         <p className="muted">{openGallery.description}</p>
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
+          <ShareAlbumButton albumId={openGallery.id} albumTitle={openGallery.title} userId={userId} projectId={openGallery.project_id} />
           <ReportButton galleryId={openGallery.id} galleryTitle={openGallery.title} ownerId={openGallery.owner_id} userId={userId} />
         </div>
         <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} coverPath={openGallery.cover_path} />
@@ -319,6 +321,7 @@ export default function UserProfile({
                     <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
                       <button onClick={() => void openAlbum(item)}>🎧 Ouvir álbum</button>
                       <AlbumLikeButton albumId={item.gallery_id} userId={userId} />
+                      <ShareAlbumButton albumId={item.gallery_id} albumTitle={item.title} userId={userId} />
                       <ReportButton galleryId={item.gallery_id} galleryTitle={item.title} ownerId={item.owner_id} userId={userId} />
                     </div>
                   </div>

@@ -79,24 +79,26 @@ export default function MiniPlayer() {
       <audio ref={audioRef} src={url} preload="metadata"
         onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <div className="row" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
-        <AlbumCoverImage coverPath={queue.coverPath} title={queue.albumTitle} size={44} />
+        <AlbumCoverImage coverPath={queue.coverPath} title={queue.albumTitle} size={40} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {current.caption || `Faixa ${index + 1}`}
+            🎵 {current.caption || `Faixa ${index + 1}`}
           </strong>
           <span className="muted" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {queue.albumTitle} · {index + 1} de {queue.tracks.length}
+            {queue.albumTitle} · faixa {index + 1} de {queue.tracks.length}
           </span>
         </span>
+        <button type="button" className="secondary" aria-label="Fechar player"
+          onClick={() => { setPlaying(false); setQueue(null) }}>✕</button>
+      </div>
+      <div className="row" style={{ justifyContent: 'center', marginTop: 6 }}>
         <button type="button" className="secondary" onClick={prev} aria-label="Faixa anterior">⏮</button>
         <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pausar' : 'Tocar'}>
-          {playing ? '⏸' : '▶'}
+          {playing ? '⏸ Pausar' : '▶ Tocar'}
         </button>
         <button type="button" className="secondary" onClick={next} aria-label="Próxima faixa">⏭</button>
         <button type="button" className="secondary" onClick={() => setExpanded(!expanded)}
-          aria-label={expanded ? 'Reduzir lista' : 'Ver faixas'}>{expanded ? '▼' : '▲'}</button>
-        <button type="button" className="secondary" aria-label="Fechar player"
-          onClick={() => { setPlaying(false); setQueue(null) }}>✕</button>
+          aria-label={expanded ? 'Reduzir lista' : 'Ver faixas'}>{expanded ? '▼ Faixas' : '▲ Faixas'}</button>
       </div>
       {expanded && (
         <div style={{ maxHeight: 220, overflowY: 'auto', marginTop: 8 }}>
