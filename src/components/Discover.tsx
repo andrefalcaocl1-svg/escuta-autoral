@@ -3,6 +3,7 @@ import { resolveImageUrl, supabase } from '../lib/supabase'
 import { sortTracks, type DiscoverGallery, type Gallery, type Photo } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
+import ShareAlbumButton from './ShareAlbumButton'
 import { AlbumCoverImage } from './AlbumCover'
 import ReportButton from './ReportButton'
 
@@ -37,6 +38,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
         <p className="muted">{openGallery.description}</p>
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
+          <ShareAlbumButton albumId={openGallery.id} albumTitle={openGallery.title} userId={userId} projectId={openGallery.project_id} />
           <ReportButton galleryId={openGallery.id} galleryTitle={openGallery.title} ownerId={openGallery.owner_id} userId={userId} />
         </div>
         <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} coverPath={openGallery.cover_path} />

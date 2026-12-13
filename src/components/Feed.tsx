@@ -5,6 +5,8 @@ import { formatSupabaseError } from '../lib/errors'
 import UserChip from './UserChip'
 import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
 import LinkEmbed, { canEmbed } from './LinkEmbed'
+import AlbumPlayer from './AlbumPlayer'
+import { sortTracks, type Photo } from '../lib/types'
 
 interface FeedPost {
   id: string
@@ -16,6 +18,10 @@ interface FeedPost {
   gallery_id: string | null
   project_id?: string | null
   projectName?: string | null
+  albumTitle?: string | null
+  albumCover?: string | null
+  albumOwnerId?: string | null
+  albumTracks?: Photo[]
   created_at: string
   author: { display_name: string; avatar_url: string | null } | null
 }
@@ -99,7 +105,24 @@ export default function Feed({
       : { data: [] }
     const projectById = new Map(((projectRows as { id: string; name: string; kind: string }[]) ?? [])
       .map((pr) => [pr.id, `${pr.kind === 'venue' ? '🏠' : '🎸'} ${pr.name}`]))
+    const albumIds = [...new Set(rawPosts.map((p) => p.gallery_id).filter(Boolean))] as string[]
+    const [{ data: albumRows }, { data: trackRows }] = albumIds.length
+      ? await Promise.all([
+          supabase.from('galleries').select('id, title, cover_path, owner_id').in('id', albumIds),
+          supabase.from('photos').select('*').in('gallery_id', albumIds),
+        ])
+      : [{ data: [] }, { data: [] }]
+    const albumById = new Map(((albumRows as { id: string; title: string; cover_path: string | null; owner_id: string }[]) ?? [])
+      .map((a) => [a.id, a]))
+    const tracksByAlbum = new Map<string, Photo[]>()
+    for (const t of ((trackRows as Photo[]) ?? [])) {
+      tracksByAlbum.set(t.gallery_id, [...(tracksByAlbum.get(t.gallery_id) ?? []), t])
+    }
     const posts: FeedPost[] = rawPosts.map((p) => ({
+      albumTitle: p.gallery_id ? (albumById.get(p.gallery_id)?.title ?? null) : null,
+      albumCover: p.gallery_id ? (albumById.get(p.gallery_id)?.cover_path ?? null) : null,
+      albumOwnerId: p.gallery_id ? (albumById.get(p.gallery_id)?.owner_id ?? null) : null,
+      albumTracks: p.gallery_id ? sortTracks(tracksByAlbum.get(p.gallery_id) ?? []) : [],
       projectName: p.project_id ? (projectById.get(p.project_id) ?? null) : null,
       ...p,
       author: p.author_id ? (authorById.get(p.author_id) ?? null) : null,
@@ -330,7 +353,7 @@ export default function Feed({
               <div>
                 <span className="muted">· {timeAgo(item.post.created_at)}{item.post.projectName && item.post.author ? ` · postado por ${item.post.author.display_name}` : ''}</span>
                 {item.post.kind === 'gallery' && (
-                  <div className="muted">criou um álbum novo: “{item.post.body}”</div>
+                  <div className="muted">compartilhou o álbum “{item.post.albumTitle ?? item.post.body}”</div>
                 )}
                 {item.post.kind === 'gallery' && item.post.gallery_id && (
                   <div style={{ marginTop: 8 }}>
@@ -345,6 +368,14 @@ export default function Feed({
                 )}
               </div>
             </div>
+            {item.post.kind === 'gallery' && item.post.body && item.post.body !== item.post.albumTitle && (
+              <p style={{ whiteSpace: 'pre-wrap', margin: '12px 0 6px' }}>{item.post.body}</p>
+            )}
+            {item.post.kind === 'gallery' && item.post.gallery_id && (item.post.albumTracks?.length ?? 0) > 0 && (
+              <AlbumPlayer tracks={item.post.albumTracks ?? []} userId={userId}
+                albumId={item.post.gallery_id} albumTitle={item.post.albumTitle ?? undefined}
+                ownerId={item.post.albumOwnerId ?? undefined} coverPath={item.post.albumCover} />
+            )}
             {item.post.kind === 'post' && item.post.body && (
               <p style={{ whiteSpace: 'pre-wrap', margin: '12px 0 6px' }}>{item.post.body}</p>
             )}

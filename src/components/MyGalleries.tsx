@@ -5,6 +5,7 @@ import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import PhotoUpload from './PhotoUpload'
 import AlbumCoverUpload, { AlbumCoverImage } from './AlbumCover'
+import ShareAlbumButton from './ShareAlbumButton'
 
 function ShareManager({ gallery }: { gallery: Gallery }) {
   const [shares, setShares] = useState<Share[]>([])
@@ -131,8 +132,9 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
       <h2>🎧 {gallery.title}{gallery.release_year ? ` (${gallery.release_year})` : ''}</h2>
       <p className="muted">{gallery.description || 'Sem descrição.'} · 🌐 Público — qualquer pessoa logada ouve e pode curtir.</p>
       {error && <div className="error">{error}</div>}
-      <div style={{ marginBottom: 10 }}>
+      <div className="row" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
         <AlbumLikeButton albumId={gallery.id} userId={userId} />
+        <ShareAlbumButton albumId={gallery.id} albumTitle={gallery.title} userId={userId} projectId={gallery.project_id} />
       </div>
       <div className="card">
         <label>Ano do álbum</label>
