@@ -7,6 +7,7 @@ import AlbumLikeButton from './AlbumLikeButton'
 import { AlbumCoverImage } from './AlbumCover'
 import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
+import ConfirmedShows from './ConfirmedShows'
 import ReportButton from './ReportButton'
 import {
   blockUser,
@@ -46,6 +47,7 @@ export default function UserProfile({
   const [viewerType, setViewerType] = useState<'artist' | 'contractor'>('artist')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invite, setInvite] = useState({ show_date: '', show_time: '', fee: '', message: '' })
+  const [rating, setRating] = useState<{ avg: number; count: number } | null>(null)
 
   const isOwn = profileId === userId
 
@@ -59,6 +61,9 @@ export default function UserProfile({
     if (rpcError) setError(rpcError.message)
     setItems(((data as DiscoverGallery[]) ?? []).filter((g) => g.owner_id === profileId))
     if (!isOwn) setRelation(await loadRelation(userId, profileId))
+    const { data: ratingRows } = await supabase.from('show_ratings').select('stars').eq('reviewed_id', profileId)
+    const stars = ((ratingRows as { stars: number }[]) ?? []).map((r) => r.stars)
+    setRating(stars.length ? { avg: stars.reduce((a, b) => a + b, 0) / stars.length, count: stars.length } : null)
   }
   useEffect(() => { void load() }, [profileId])
 
@@ -144,7 +149,7 @@ export default function UserProfile({
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
                 <p style={{ margin: '4px 0 0' }}>
                   <span className="badge ok">
-                    {profile.account_type === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}
+                    {profile.account_type === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
                   </span>
                   {profile.venue_type && <span className="muted"> {profile.venue_type}</span>}
                 </p>
@@ -162,6 +167,7 @@ export default function UserProfile({
                   </p>
                 )}
                 {profile.available_for_shows && <p style={{ margin: '4px 0 0' }}><span className="badge ok">🟢 Disponível para shows</span></p>}
+                {rating && <p className="muted" style={{ margin: '4px 0 0' }}>⭐ {rating.avg.toFixed(1)} ({rating.count} {rating.count === 1 ? 'avaliação' : 'avaliações'})</p>}
                 {(profile.whatsapp || profile.instagram || profile.contact_email) && (
                   <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
                     {profile.whatsapp && (
@@ -292,6 +298,7 @@ export default function UserProfile({
             </p>
           ) : (
             <>
+              <ConfirmedShows profileId={profile.id} onViewProfile={() => undefined} title="🎉 Shows confirmados" />
               <ProfilePhotos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               <YoutubeVideos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               {profile.account_type !== 'contractor' && (

@@ -30,6 +30,7 @@ export interface Profile {
   format?: string
   /** 'autoral' | 'cover' | 'ambos' */
   repertoire?: string
+  is_verified?: boolean
   avatar_url: string | null
   /**
    * true = perfil de demonstração. Marca só interna do banco: não é
@@ -57,7 +58,7 @@ export interface Profile {
  * normal, sem selo nem qualquer aviso.
  */
 export const PROFILE_PUBLIC_COLUMNS =
-  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, avatar_url, created_at'
+  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, is_verified, avatar_url, created_at'
 
 export interface Gallery {
   id: string

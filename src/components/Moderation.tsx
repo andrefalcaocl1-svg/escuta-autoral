@@ -55,6 +55,7 @@ export default function Moderation() {
   const [reviewPhotos, setReviewPhotos] = useState<Photo[]>([])
   const [reviewTitle, setReviewTitle] = useState('')
   const [busy, setBusy] = useState(false)
+  const [contractors, setContractors] = useState<Profile[]>([])
 
   async function load() {
     if (!supabase) return
@@ -182,6 +183,13 @@ export default function Moderation() {
     }
   }
 
+  useEffect(() => {
+    if (!supabase) return
+    void supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS)
+      .eq('account_type', 'contractor').order('display_name')
+      .then(({ data }) => setContractors((data as Profile[]) ?? []))
+  }, [info])
+
   const openReports = reports.filter((r) => r.status === 'open')
   const resolvedReports = reports.filter((r) => r.status !== 'open')
 
@@ -220,6 +228,28 @@ export default function Moderation() {
       </p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
+
+      <h2>Contratantes e selo de verificado ✓</h2>
+      <p className="muted">Confirme que a casa/produtora é real para dar segurança aos músicos. O selo aparece no perfil do contratante.</p>
+      {contractors.length === 0 ? (
+        <p className="muted">Nenhum contratante cadastrado ainda.</p>
+      ) : contractors.map((c) => (
+        <div key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <strong>{c.display_name}</strong>{c.is_verified ? ' ✓ Verificado' : ''}
+            <div className="muted">{[c.venue_type, c.neighborhood, c.city].filter(Boolean).join(' · ')}</div>
+          </div>
+          <button type="button" className={c.is_verified ? 'danger' : ''} onClick={() => void (async () => {
+            if (!supabase) return
+            const { error } = await supabase.from('profiles')
+              .update({ is_verified: !c.is_verified }).eq('id', c.id)
+            if (error) setError(error.message)
+            else setInfo(c.is_verified ? `Selo retirado de ${c.display_name}.` : `${c.display_name} agora é contratante verificado ✓`)
+          })()}>
+            {c.is_verified ? 'Retirar selo' : '✓ Verificar'}
+          </button>
+        </div>
+      ))}
 
       <h2>Denúncias abertas</h2>
       {openReports.length === 0 ? (

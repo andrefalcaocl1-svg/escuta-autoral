@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import UserChip from './UserChip'
+import ConfirmedShows, { loadConfirmedShows, type ConfirmedShow } from './ConfirmedShows'
 
 interface ShowCall {
   id: string
@@ -77,6 +78,11 @@ export default function ShowCalls({
   const [searchStyle, setSearchStyle] = useState('')
   const [onlyAvailable, setOnlyAvailable] = useState(true)
   const [searchRepertoire, setSearchRepertoire] = useState('')
+  const [contractors, setContractors] = useState<(ArtistResult & { venue_type?: string; neighborhood?: string; styles?: string; is_verified?: boolean })[]>([])
+  const [searchContractorCity, setSearchContractorCity] = useState('')
+  const [confirmed, setConfirmed] = useState<ConfirmedShow[]>([])
+  const [myRatings, setMyRatings] = useState<Record<string, number>>({})
+  const [ratingDraft, setRatingDraft] = useState<Record<string, { stars: number; comment: string }>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -106,6 +112,17 @@ export default function ShowCalls({
     const rawApps = (appsRes.data as Application[]) ?? []
     const rawInvites = (invitesRes.data as Invite[]) ?? []
     setArtists((artistsRes.data as ArtistResult[]) ?? [])
+    const [{ data: contractorRows }, confirmedShows, { data: ratingRows }] = await Promise.all([
+      supabase.from('profiles')
+        .select('id, display_name, avatar_url, city, venue_type, neighborhood, styles, is_verified')
+        .eq('account_type', 'contractor').neq('id', userId).limit(200),
+      loadConfirmedShows(),
+      supabase.from('show_ratings').select('source, source_id, stars').eq('reviewer_id', userId),
+    ])
+    setContractors((contractorRows as typeof contractors) ?? [])
+    setConfirmed(confirmedShows)
+    setMyRatings(Object.fromEntries(((ratingRows as { source: string; source_id: string; stars: number }[]) ?? [])
+      .map((r) => [`${r.source}-${r.source_id}`, r.stars])))
     const ids = [...new Set([
       ...rawCalls.map((c) => c.contractor_id),
       ...rawApps.map((a) => a.artist_id),
@@ -184,6 +201,22 @@ export default function ShowCalls({
     await supabase.from('show_invites')
       .update({ status, updated_at: new Date().toISOString() }).eq('id', invite.id)
     setBusy('')
+    await load()
+  }
+
+  async function rate(show: ConfirmedShow) {
+    if (!supabase) return
+    const key = `${show.source}-${show.source_id}`
+    const draft = ratingDraft[key]
+    if (!draft?.stars) { setError('Escolha de 1 a 5 estrelas para avaliar.'); return }
+    const reviewed_id = show.contractor_id === userId ? show.artist_id : show.contractor_id
+    const { error } = await supabase.from('show_ratings').insert({
+      source: show.source, source_id: show.source_id,
+      reviewer_id: userId, reviewed_id,
+      stars: draft.stars, comment: draft.comment.trim(),
+    })
+    if (error) { setError(error.message); return }
+    setInfo('Avaliação enviada. Obrigado!')
     await load()
   }
 
@@ -332,6 +365,71 @@ export default function ShowCalls({
           {artists.filter((a) => !onlyAvailable || a.available_for_shows).length === 0 && (
             <p className="muted">Nenhum músico disponível ainda com esse filtro.</p>
           )}
+        </div>
+      )}
+
+      <ConfirmedShows onViewProfile={onViewProfile} />
+
+      {confirmed.filter((sh) => sh.contractor_id === userId || sh.artist_id === userId).length > 0 && (
+        <>
+          <h3>⭐ Avaliar shows confirmados</h3>
+          {confirmed
+            .filter((sh) => sh.contractor_id === userId || sh.artist_id === userId)
+            .map((show) => {
+              const key = `${show.source}-${show.source_id}`
+              const other = show.contractor_id === userId ? show.artist : show.contractor
+              const draft = ratingDraft[key] ?? { stars: 0, comment: '' }
+              return (
+                <div className="card" key={key}>
+                  <strong>{show.title}</strong>
+                  <div className="muted">{fmtDate(show.show_date)} · com {other?.display_name ?? 'a outra parte'}</div>
+                  {myRatings[key] ? (
+                    <p>Você avaliou com {'⭐'.repeat(myRatings[key])}</p>
+                  ) : (
+                    <>
+                      <div className="row" style={{ marginTop: 8 }}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button key={n} type="button" className={draft.stars >= n ? '' : 'secondary'}
+                            onClick={() => setRatingDraft({ ...ratingDraft, [key]: { ...draft, stars: n } })}>
+                            ⭐ {n}
+                          </button>
+                        ))}
+                      </div>
+                      <input value={draft.comment} placeholder="Comentário (opcional)"
+                        onChange={(e) => setRatingDraft({ ...ratingDraft, [key]: { ...draft, comment: e.target.value } })} />
+                      <button type="button" onClick={() => void rate(show)}>Enviar avaliação</button>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+        </>
+      )}
+
+      {accountType === 'artist' && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>🔎 Buscar contratantes</h3>
+          <input value={searchContractorCity} onChange={(e) => setSearchContractorCity(e.target.value)}
+            placeholder="Cidade ou bairro (ex.: Rio, Lapa)" />
+          {contractors
+            .filter((c) => !searchContractorCity.trim()
+              || `${c.city ?? ''} ${c.neighborhood ?? ''}`.toLowerCase().includes(searchContractorCity.trim().toLowerCase()))
+            .map((contractor) => (
+              <div key={contractor.id} className="row" style={{ justifyContent: 'space-between', marginTop: 10, flexWrap: 'wrap' }}>
+                <div>
+                  <UserChip userId={contractor.id} name={contractor.display_name} avatarUrl={contractor.avatar_url} onViewProfile={onViewProfile} />
+                  {contractor.is_verified && <span className="badge ok" style={{ marginLeft: 6 }}>✓ Verificado</span>}
+                  <div className="muted">
+                    {[contractor.venue_type, contractor.neighborhood, contractor.city].filter(Boolean).join(' · ')}
+                    {contractor.styles ? ` · 🎶 procura: ${contractor.styles}` : ''}
+                  </div>
+                </div>
+                <button type="button" className="secondary" onClick={() => onViewProfile(contractor.id)}>
+                  Ver perfil e contato
+                </button>
+              </div>
+            ))}
+          {contractors.length === 0 && <p className="muted">Nenhum contratante cadastrado ainda.</p>}
         </div>
       )}
 
