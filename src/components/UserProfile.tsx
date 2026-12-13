@@ -5,6 +5,7 @@ import { PROFILE_PUBLIC_COLUMNS, sortTracks, type DiscoverGallery, type Gallery,
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import { AlbumCoverImage } from './AlbumCover'
+import YoutubeVideos from './YoutubeVideos'
 import ReportButton from './ReportButton'
 import {
   blockUser,
@@ -215,6 +216,7 @@ export default function UserProfile({
             </p>
           ) : (
             <>
+              <YoutubeVideos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               <h2>Álbuns de {profile.display_name || 'Usuário'}</h2>
               <p className="muted">Os álbuns são públicos: ouça o álbum inteiro e curta os que você gostar.</p>
               {items.length === 0 ? (

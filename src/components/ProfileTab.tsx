@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fileExt, resolveImageUrl, supabase } from '../lib/supabase'
 import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
+import YoutubeVideos from './YoutubeVideos'
 
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState(profile.display_name)
@@ -82,6 +83,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   const avatarSrc = resolveImageUrl('avatars', profile.avatar_url)
 
   return (
+    <>
     <div className="card">
       <h2>Meu perfil</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
@@ -113,5 +115,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar perfil'}</button>
       </form>
     </div>
+    <YoutubeVideos profileId={profile.id} canEdit />
+    </>
   )
 }

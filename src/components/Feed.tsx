@@ -3,11 +3,12 @@ import AlbumLikeButton from './AlbumLikeButton'
 import { resolveImageUrl, supabase } from '../lib/supabase'
 import { formatSupabaseError } from '../lib/errors'
 import UserChip from './UserChip'
+import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
 
 interface FeedPost {
   id: string
   author_id: string | null
-  kind: 'post' | 'gallery' | 'user'
+  kind: 'post' | 'gallery' | 'user' | 'youtube'
   body: string
   image_url: string | null
   link_url: string | null
@@ -326,6 +327,9 @@ export default function Feed({
                 {item.post.kind === 'user' && (
                   <div className="muted">entrou para a Escuta Autoral. Dê as boas-vindas! 🎧</div>
                 )}
+                {item.post.kind === 'youtube' && (
+                  <div className="muted">adicionou um vídeo do YouTube{item.post.body ? `: “${item.post.body}”` : ''}</div>
+                )}
               </div>
             </div>
             {item.post.kind === 'post' && item.post.body && (
@@ -338,7 +342,10 @@ export default function Feed({
                 style={{ width: '100%', borderRadius: 12, marginTop: 10, display: 'block' }}
               />
             )}
-            {item.post.link_url && (
+            {item.post.kind === 'youtube' && item.post.link_url && youtubeIdFromUrl(item.post.link_url) && (
+              <YoutubeEmbed youtubeId={youtubeIdFromUrl(item.post.link_url)!} title={item.post.body} />
+            )}
+            {item.post.kind !== 'youtube' && item.post.link_url && (
               <p style={{ margin: '10px 0 0', wordBreak: 'break-all' }}>
                 <a href={item.post.link_url} target="_blank" rel="noopener noreferrer">
                   {item.post.link_url}
@@ -352,7 +359,7 @@ export default function Feed({
                   Ver perfil
                 </button>
               )}
-              {(item.post.author_id === userId || isAdmin) && item.post.kind === 'post' && (
+              {(item.post.author_id === userId || isAdmin) && (item.post.kind === 'post' || item.post.kind === 'youtube') && (
                 <button className="danger" onClick={() => void remove(item.post)}>
                   Apagar
                 </button>
