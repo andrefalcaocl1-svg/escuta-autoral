@@ -44,7 +44,10 @@ export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: 
         className="embed-fullscreen"
         title="Tela inteira"
         aria-label="Ver em tela inteira"
-        onClick={() => { void boxRef.current?.requestFullscreen?.().catch(() => undefined) }}
+        onClick={() => {
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+          else void boxRef.current?.requestFullscreen?.().catch(() => undefined)
+        }}
       >
         ⛶ Tela inteira
       </button>
