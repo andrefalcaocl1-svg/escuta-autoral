@@ -21,6 +21,7 @@ import SharedView from './components/SharedView'
 import Notifications from './components/Notifications'
 import Onboarding from './components/Onboarding'
 import InstallApp from './components/InstallApp'
+import { setAppBadge } from './lib/push'
 
 type Tab = 'feed' | 'galleries' | 'discover' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
@@ -51,6 +52,10 @@ export default function App() {
   )
   const [newPassword, setNewPassword] = useState('')
   const [recoveryMsg, setRecoveryMsg] = useState('')
+
+  useEffect(() => {
+    setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
+  }, [notificationsCount, unreadMessagesCount, pendingFriendRequestsCount])
 
   function goTab(t: Tab) {
     setTab(t)
@@ -354,7 +359,7 @@ export default function App() {
         />
       ) : (
         <>
-          {tab === 'feed' && <InstallApp />}
+          {tab === 'feed' && <InstallApp userId={session.user.id} />}
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
           {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { enablePush, pushSupported } from '../lib/push'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -6,7 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** Botão "Instalar o aplicativo" — aparece quando o navegador permite. */
-export default function InstallApp() {
+export default function InstallApp({ userId }: { userId?: string }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(
     () => localStorage.getItem('ea-install-dismissed') === '1',
@@ -22,6 +23,28 @@ export default function InstallApp() {
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
+  const [pushState, setPushState] = useState<'idle' | 'on' | 'off'>(
+    () => (pushSupported() && Notification.permission === 'granted' ? 'on' : 'idle'),
+  )
+  const showPush = Boolean(userId) && pushSupported() && Notification.permission === 'default'
+    && localStorage.getItem('ea-push-dismissed') !== '1'
+  if (showPush) {
+    return (
+      <div className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <span>🔔 <strong>Ative as notificações</strong> para saber na hora de candidaturas, convites e mensagens — com bolinha no ícone do aplicativo.</span>
+        <span className="row">
+          <button type="button" onClick={() => void enablePush(userId as string).then((ok) => setPushState(ok ? 'on' : 'off'))}>
+            Ativar notificações
+          </button>
+          <button type="button" className="secondary"
+            onClick={() => { localStorage.setItem('ea-push-dismissed', '1'); setPushState('off') }}>
+            Agora não
+          </button>
+        </span>
+        {pushState === 'off' && <span className="muted">Não foi possível ativar neste aparelho.</span>}
+      </div>
+    )
+  }
   if (installed || dismissed || !promptEvent) return null
   return (
     <div className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>

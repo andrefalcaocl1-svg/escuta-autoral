@@ -3,7 +3,8 @@
     "@breezystack/lamejs": "^1.2.7",
     "@supabase/supabase-js": "^2.45.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "web-push": "^4.0.0"
   },
   "description": "Escuta Autoral — rede social para músicos independentes, com álbuns com player",
   "devDependencies": {
