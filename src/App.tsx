@@ -14,13 +14,14 @@ import Communities from './components/Communities'
 import Chat from './components/Chat'
 import Friends from './components/Friends'
 import Feed from './components/Feed'
+import ShowCalls from './components/ShowCalls'
 import Moderation from './components/Moderation'
 import DemoProfiles from './components/DemoProfiles'
 import SharedView from './components/SharedView'
 import Notifications from './components/Notifications'
 import Onboarding from './components/Onboarding'
 
-type Tab = 'feed' | 'galleries' | 'discover' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
+type Tab = 'feed' | 'galleries' | 'discover' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -283,6 +284,7 @@ export default function App() {
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
+        <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
           Amigos
@@ -318,6 +320,7 @@ export default function App() {
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
           {tab === 'galleries' && profile?.account_type !== 'contractor' && <MyGalleries userId={session.user.id} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
+          {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'friends' && (
             <Friends
