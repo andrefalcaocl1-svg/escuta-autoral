@@ -56,6 +56,8 @@ create table if not exists public.photos (
     check (media_type in ('audio', 'photo', 'video')),
   -- Duração da música em segundos.
   duration_seconds integer check (duration_seconds is null or duration_seconds >= 0),
+  -- Posição da faixa no álbum, definida pelo dono arrastando as faixas.
+  track_order integer,
   created_at timestamptz not null default now()
 );
 
@@ -1758,3 +1760,10 @@ create policy "album_likes_delete_own" on public.album_likes
 -- (para bancos que já rodaram o schema antes da capa)
 -- ============================================================
 alter table public.galleries add column if not exists cover_path text;
+
+
+-- ============================================================
+-- Escuta Autoral — Ordem das faixas
+-- (para bancos que já rodaram o schema antes)
+-- ============================================================
+alter table public.photos add column if not exists track_order integer;

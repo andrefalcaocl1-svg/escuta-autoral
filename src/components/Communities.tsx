@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveImageUrl, supabase } from '../lib/supabase'
-import { PROFILE_PUBLIC_COLUMNS, type Community, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
+import { PROFILE_PUBLIC_COLUMNS, sortTracks, type Community, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import AlbumCoverUpload, { AlbumCoverImage } from './AlbumCover'
@@ -199,13 +199,22 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
     if (openGallery) await openAlbum({ gallery_id: openGallery.id } as DiscoverGallery)
   }
 
+  async function reorderTracks(next: Photo[]) {
+    setPhotos(next)
+    if (!supabase) return
+    for (let i = 0; i < next.length; i += 1) {
+      await supabase.from('photos').update({ track_order: i + 1 }).eq('id', next[i].id)
+    }
+    if (openGallery) await openAlbum({ gallery_id: openGallery.id } as DiscoverGallery)
+  }
+
   async function openAlbum(item: DiscoverGallery) {
     if (!supabase) return
     const { data: g } = await supabase.from('galleries').select('*').eq('id', item.gallery_id).single()
     if (!g) { setError('Não consegui abrir este álbum.'); return }
     setOpenGallery(g as Gallery)
     const { data } = await supabase.from('photos').select('*').eq('gallery_id', item.gallery_id).order('created_at', { ascending: true })
-    setPhotos((data as Photo[]) ?? [])
+    setPhotos(sortTracks((data as Photo[]) ?? []))
   }
 
   if (openGallery) {
@@ -234,6 +243,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
           ownerId={openGallery.owner_id}
           onDeleteTrack={openGallery.owner_id === userId ? deletePhoto : undefined}
           coverPath={openGallery.cover_path}
+          onReorderTracks={openGallery.owner_id === userId ? reorderTracks : undefined}
         />
       </div>
     )

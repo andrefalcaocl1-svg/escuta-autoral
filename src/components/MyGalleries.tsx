@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { randomToken, sha256, supabase } from '../lib/supabase'
-import type { Gallery, Photo, Share } from '../lib/types'
+import { sortTracks, type Gallery, type Photo, type Share } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import PhotoUpload from './PhotoUpload'
@@ -89,9 +89,19 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
     if (!supabase) return
     const { data, error } = await supabase.from('photos').select('*').eq('gallery_id', gallery.id).order('created_at', { ascending: true })
     if (error) setError(error.message)
-    setPhotos((data as Photo[]) ?? [])
+    setPhotos(sortTracks((data as Photo[]) ?? []))
   }
   useEffect(() => { void load() }, [gallery.id])
+
+  async function reorderTracks(next: Photo[]) {
+    setPhotos(next)
+    if (!supabase) return
+    for (let i = 0; i < next.length; i += 1) {
+      const { error } = await supabase.from('photos').update({ track_order: i + 1 }).eq('id', next[i].id)
+      if (error) { setError(error.message); break }
+    }
+    await load()
+  }
 
   async function deletePhoto(photo: Photo) {
     if (!confirm(`Excluir a música "${photo.caption || 'esta faixa'}" do álbum?`)) return
@@ -124,6 +134,7 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
         ownerId={gallery.owner_id}
         onDeleteTrack={deletePhoto}
         coverPath={gallery.cover_path}
+        onReorderTracks={reorderTracks}
       />
       <ShareManager gallery={gallery} />
     </div>

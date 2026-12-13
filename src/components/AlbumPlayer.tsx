@@ -24,6 +24,7 @@ export default function AlbumPlayer({
   onRemoveTrack,
   removeLabel = 'Excluir',
   coverPath,
+  onReorderTracks,
 }: {
   tracks: Photo[]
   /** Logado: mostra o coração de curtida em cada faixa. */
@@ -38,6 +39,8 @@ export default function AlbumPlayer({
   removeLabel?: string
   /** Capa do álbum (caminho no Storage). */
   coverPath?: string | null
+  /** Dono do álbum: arrastar as faixas para mudar a ordem. */
+  onReorderTracks?: (tracks: Photo[]) => void | Promise<void>
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [index, setIndex] = useState(0)
@@ -47,6 +50,8 @@ export default function AlbumPlayer({
   const [repeat, setRepeat] = useState(false)
   const [shuffle, setShuffle] = useState(false)
   const [error, setError] = useState('')
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [overIndex, setOverIndex] = useState<number | null>(null)
 
   const current = tracks[index] ?? null
   const currentUrl = current ? resolveImageUrl('album-tracks', current.storage_path) ?? '' : ''
@@ -201,15 +206,51 @@ export default function AlbumPlayer({
         <span>{formatDuration(shownDuration) ?? '–:––'}</span>
       </div>
 
+      {onReorderTracks && tracks.length > 1 && (
+        <p className="muted">Para mudar a ordem das faixas, arraste pelo ⠿ para cima ou para baixo (ou use as setas ↑ ↓).</p>
+      )}
       <ol className="track-list">
         {tracks.map((track, i) => (
-          <li key={track.id} className={i === index && (playing || currentTime > 0) ? 'track active' : 'track'}>
+          <li
+            key={track.id}
+            className={`${i === index && (playing || currentTime > 0) ? 'track active' : 'track'}${overIndex === i && dragIndex !== null && dragIndex !== i ? ' track-over' : ''}`}
+            onDragOver={onReorderTracks ? (e) => { e.preventDefault(); setOverIndex(i) } : undefined}
+            onDrop={onReorderTracks ? (e) => {
+              e.preventDefault()
+              if (dragIndex !== null && dragIndex !== i) {
+                const next = [...tracks]
+                const [moved] = next.splice(dragIndex, 1)
+                next.splice(i, 0, moved)
+                void onReorderTracks(next)
+              }
+              setDragIndex(null)
+              setOverIndex(null)
+            } : undefined}
+          >
+            {onReorderTracks && (
+              <span
+                className="track-drag"
+                draggable
+                title="Arraste para mudar a ordem"
+                aria-label="Arraste para mudar a ordem"
+                onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move' }}
+                onDragEnd={() => { setDragIndex(null); setOverIndex(null) }}
+              >
+                ⠿
+              </span>
+            )}
             <button type="button" className="track-main" onClick={() => playAt(i)}>
               <span className="track-number">{i === index && playing ? '▶' : i + 1}</span>
               <span className="track-title">{track.caption || `Faixa ${i + 1}`}</span>
               <span className="muted">{formatDuration(track.duration_seconds) ?? ''}</span>
             </button>
             <span className="track-actions">
+              {onReorderTracks && (
+                <>
+                  <button type="button" className="secondary" disabled={i === 0} aria-label="Mover faixa para cima" onClick={() => { const next = [...tracks]; [next[i - 1], next[i]] = [next[i], next[i - 1]]; void onReorderTracks(next) }}>↑</button>
+                  <button type="button" className="secondary" disabled={i === tracks.length - 1} aria-label="Mover faixa para baixo" onClick={() => { const next = [...tracks]; [next[i + 1], next[i]] = [next[i], next[i + 1]]; void onReorderTracks(next) }}>↓</button>
+                </>
+              )}
               {userId && <PhotoReactions photoId={track.id} userId={userId} />}
               {onDeleteTrack && (
                 <button type="button" className="secondary" onClick={() => void onDeleteTrack(track)}>

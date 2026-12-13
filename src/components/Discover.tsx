@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveImageUrl, supabase } from '../lib/supabase'
-import type { DiscoverGallery, Gallery, Photo } from '../lib/types'
+import { sortTracks, type DiscoverGallery, type Gallery, type Photo } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import { AlbumCoverImage } from './AlbumCover'
@@ -26,7 +26,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
     if (!g) { setError('Não consegui abrir este álbum.'); return }
     setOpenGallery(g as Gallery)
     const { data } = await supabase.from('photos').select('*').eq('gallery_id', item.gallery_id).order('created_at', { ascending: true })
-    setPhotos((data as Photo[]) ?? [])
+    setPhotos(sortTracks((data as Photo[]) ?? []))
   }
 
   if (openGallery) {

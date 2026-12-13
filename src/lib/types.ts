@@ -81,7 +81,19 @@ export interface Photo {
   media_type: 'audio' | 'photo' | 'video'
   /** Duração do vídeo em segundos (só para vídeos). */
   duration_seconds: number | null
+  /** Posição da faixa no álbum (null = ainda sem ordem definida). */
+  track_order?: number | null
   created_at: string
+}
+
+/** Ordena as faixas do álbum: ordem definida pelo dono, depois envio. */
+export function sortTracks(tracks: Photo[]): Photo[] {
+  return [...tracks].sort((a, b) => {
+    const ao = a.track_order ?? Number.MAX_SAFE_INTEGER
+    const bo = b.track_order ?? Number.MAX_SAFE_INTEGER
+    if (ao !== bo) return ao - bo
+    return a.created_at.localeCompare(b.created_at)
+  })
 }
 
 /** Limite de tamanho por vídeo: 50 MB. */
