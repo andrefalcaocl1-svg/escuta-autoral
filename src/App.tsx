@@ -15,7 +15,7 @@ import Chat from './components/Chat'
 import Friends from './components/Friends'
 import Feed from './components/Feed'
 import ShowCalls from './components/ShowCalls'
-import Projects from './components/Projects'
+import Projects, { ProjectProfile, type Project } from './components/Projects'
 import Moderation from './components/Moderation'
 import DemoProfiles from './components/DemoProfiles'
 import SharedView from './components/SharedView'
@@ -41,6 +41,8 @@ export default function App() {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0)
   const [pendingFriendRequestsCount, setPendingFriendRequestsCount] = useState(0)
   const [notificationsCount, setNotificationsCount] = useState(0)
+  // Conta do projeto em uso: postar, álbuns e perfil como o projeto.
+  const [actingProject, setActingProject] = useState<Project | null>(null)
   // Quando o administrador entra num perfil demo pela página "Perfis
   // demo", a sessão dele fica guardada só nesta aba para o botão
   // "Voltar para minha conta". Para os outros usuários nada muda: o
@@ -310,6 +312,16 @@ export default function App() {
           <button className="secondary" onClick={() => void handleSignOut()}>Sair</button>
         </div>
       </header>
+      {actingProject && (
+        <div className="demo-banner" role="status">
+          <span>
+            Você está usando a conta de <strong>{actingProject.kind === 'venue' ? '🏠' : '🎸'} {actingProject.name}</strong> — posts, álbuns e perfil saem como o projeto.
+          </span>
+          <button type="button" onClick={() => { setActingProject(null); goTab('projects') }}>
+            Voltar para minha conta
+          </button>
+        </div>
+      )}
       {adminReturn && session.user.id !== adminReturn.admin_id && (
         <div className="demo-banner" role="status">
           <span>
@@ -325,7 +337,7 @@ export default function App() {
       )}
       <nav className="tabs">
         <button className={tab === 'feed' ? 'active' : ''} onClick={() => goTab('feed')}>Feed</button>
-        {profile?.account_type === 'artist' && (
+        {(profile?.account_type === 'artist' || actingProject?.kind === 'artist') && (
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
@@ -363,10 +375,10 @@ export default function App() {
         <>
           {tab === 'feed' && <InstallApp userId={session.user.id} />}
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
-          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
+          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} actingProject={actingProject} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
-          {tab === 'galleries' && profile?.account_type === 'artist' && <MyGalleries userId={session.user.id} />}
-          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
+          {tab === 'galleries' && (profile?.account_type === 'artist' || actingProject?.kind === 'artist') && <MyGalleries userId={session.user.id} project={actingProject?.kind === 'artist' ? actingProject : null} />}
+          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} onEnterProject={(project) => { setActingProject(project); goTab('feed') }} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
@@ -378,7 +390,10 @@ export default function App() {
             />
           )}
           {tab === 'chat' && <Chat key={chatTargetId ?? 'chat'} userId={session.user.id} initialSelectedId={chatTargetId} onViewProfile={setViewingProfileId} />}
-          {tab === 'profile' && profile && (
+          {tab === 'profile' && actingProject && (
+            <ProjectProfile project={actingProject} userId={session.user.id} onSaved={setActingProject} />
+          )}
+          {tab === 'profile' && profile && !actingProject && (
             <ProfileTab
               profile={profile}
               onSaved={(saved) =>

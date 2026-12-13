@@ -50,10 +50,12 @@ export default function Feed({
   userId,
   isAdmin,
   onViewProfile,
+  actingProject,
 }: {
   userId: string
   isAdmin: boolean
   onViewProfile: (id: string) => void
+  actingProject?: { id: string; name: string } | null
 }) {
   const [items, setItems] = useState<FeedItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -177,6 +179,7 @@ export default function Feed({
       }
       const { error: insErr } = await supabase.from('feed_posts').insert({
         author_id: userId,
+        project_id: actingProject?.id ?? null,
         kind: 'post',
         body,
         image_url: imageUrl,
@@ -266,7 +269,7 @@ export default function Feed({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Compartilhe um lançamento, um show, um bastidor..."
+          placeholder={actingProject ? `Postar como ${actingProject.name}...` : 'Compartilhe um lançamento, um show, um bastidor...'}
           maxLength={1000}
           rows={3}
         />
@@ -287,7 +290,7 @@ export default function Feed({
         </label>
         {error && <p style={{ color: '#f87171' }}>{error}</p>}
         <button onClick={() => void publish()} disabled={posting}>
-          {posting ? 'Postando...' : 'Postar no feed'}
+          {posting ? 'Postando...' : actingProject ? `Postar como ${actingProject.name}` : 'Postar no feed'}
         </button>
       </section>
 

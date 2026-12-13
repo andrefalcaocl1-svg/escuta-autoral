@@ -190,7 +190,7 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
   )
 }
 
-export default function MyGalleries({ userId }: { userId: string }) {
+export default function MyGalleries({ userId, project }: { userId: string; project?: { id: string; name: string; owner_id: string } | null }) {
   const [galleries, setGalleries] = useState<Gallery[]>([])
   const [selected, setSelected] = useState<Gallery | null>(null)
   const [title, setTitle] = useState('')
@@ -205,7 +205,8 @@ export default function MyGalleries({ userId }: { userId: string }) {
 
   async function load() {
     if (!supabase) return
-    const { data } = await supabase.from('galleries').select('*').eq('owner_id', userId).order('created_at', { ascending: false })
+    const query = supabase.from('galleries').select('*').order('created_at', { ascending: false })
+    const { data } = project ? await query.eq('project_id', project.id) : await query.eq('owner_id', userId).is('project_id', null)
     setGalleries((data as Gallery[]) ?? [])
     const { data: allCommunities } = await supabase.from('communities').select('id, name')
     setCommunityNames(Object.fromEntries(((allCommunities ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name])))
@@ -213,14 +214,14 @@ export default function MyGalleries({ userId }: { userId: string }) {
     const mine = new Set(((memberships ?? []) as { community_id: string }[]).map((m) => m.community_id))
     setMyCommunities(((allCommunities ?? []) as { id: string; name: string }[]).filter((c) => mine.has(c.id)))
   }
-  useEffect(() => { void load() }, [userId])
+  useEffect(() => { void load() }, [userId, project?.id])
 
   async function create(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     try {
       if (!supabase) throw new Error('Supabase não configurado.')
-      const { error } = await supabase.from('galleries').insert({ owner_id: userId, title: title.trim(), description: description.trim(), is_private: false, community_id: communityId || null, release_year: year ? Number(year) : null })
+      const { error } = await supabase.from('galleries').insert({ owner_id: project ? project.owner_id : userId, project_id: project?.id ?? null, title: title.trim(), description: description.trim(), is_private: false, community_id: communityId || null, release_year: year ? Number(year) : null })
       if (error) throw error
       setTitle('')
       setDescription('')
@@ -252,7 +253,7 @@ export default function MyGalleries({ userId }: { userId: string }) {
   return (
     <div>
       <div className="card">
-        <h2>Criar álbum</h2>
+        <h2>{project ? `Álbuns de ${project.name}` : 'Criar álbum'}</h2>
         <p className="muted">Todo álbum é público: qualquer pessoa logada ouve as músicas e pode curtir o álbum.</p>
         {error && <div className="error">{error}</div>}
         <form onSubmit={create}>

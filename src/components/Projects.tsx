@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { resolveImageUrl, supabase } from '../lib/supabase'
 import { formatSupabaseError } from '../lib/errors'
 import AlbumPlayer from './AlbumPlayer'
 import PhotoUpload from './PhotoUpload'
@@ -13,6 +13,7 @@ export interface Project {
   description: string
   city: string
   styles: string
+  avatar_path?: string | null
   created_at: string
 }
 
@@ -34,11 +35,12 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 export default function Projects({
-  userId, accountType, onViewProfile,
+  userId, accountType, onViewProfile, onEnterProject,
 }: {
   userId: string
   accountType: 'artist' | 'contractor' | 'producer'
   onViewProfile: (id: string) => void
+  onEnterProject: (project: Project) => void
 }) {
   const [projects, setProjects] = useState<Project[]>([])
   const [members, setMembers] = useState<Member[]>([])
@@ -234,6 +236,14 @@ export default function Projects({
             {open.city ? ` · 📍 ${open.city}` : ''}{open.styles ? ` · 🎶 ${open.styles}` : ''}
           </p>
           {open.description && <p>{open.description}</p>}
+          {isMember && (
+            <p>
+              <button type="button" onClick={() => onEnterProject(open)}>
+                🔀 Usar a conta de {open.name}
+              </button>{' '}
+              <span className="muted">Você passa a postar, criar álbuns e editar o perfil como o projeto, igual a uma conta de artista compartilhada.</span>
+            </p>
+          )}
           <h3>Participantes</h3>
           <ul>
             <li>
@@ -446,6 +456,76 @@ export default function Projects({
       {others.length > 0 && <h3>Descobrir projetos</h3>}
       {others.map(projectCard)}
       {projects.length === 0 && <p className="muted">Nenhum projeto ainda. Crie o primeiro!</p>}
+    </div>
+  )
+}
+
+
+/** Perfil da conta do projeto, editável por qualquer participante. */
+export function ProjectProfile({ project, userId, onSaved }: {
+  project: Project
+  userId: string
+  onSaved: (p: Project) => void
+}) {
+  const [name, setName] = useState(project.name)
+  const [description, setDescription] = useState(project.description)
+  const [city, setCity] = useState(project.city)
+  const [styles, setStyles] = useState(project.styles)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const avatarSrc = resolveImageUrl('album-tracks', project.avatar_path)
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    if (!supabase) return
+    const { data, error: err } = await supabase.from('projects')
+      .update({ name: name.trim(), description: description.trim(), city: city.trim(), styles: styles.trim() })
+      .eq('id', project.id).select('*').single()
+    if (err) setError(formatSupabaseError(err, 'Erro ao salvar o perfil do projeto.'))
+    else { onSaved(data as Project); setInfo('Perfil do projeto atualizado.') }
+  }
+
+  async function uploadAvatar(file: File) {
+    if (!supabase) return
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-')
+    const path = `${userId}/projetos/${project.id}-${Date.now()}-${safe}`
+    const { error: upErr } = await supabase.storage.from('album-tracks').upload(path, file)
+    if (upErr) { setError(formatSupabaseError(upErr, 'Erro ao enviar a foto.')); return }
+    const { data, error: err } = await supabase.from('projects')
+      .update({ avatar_path: path }).eq('id', project.id).select('*').single()
+    if (err) setError(formatSupabaseError(err, 'Erro ao salvar a foto.'))
+    else { onSaved(data as Project); setInfo('Foto do projeto atualizada.') }
+  }
+
+  return (
+    <div className="card">
+      <h2 style={{ marginTop: 0 }}>
+        {project.kind === 'venue' ? '🏠' : '🎸'} Perfil de {project.name}
+      </h2>
+      <p className="muted">Esta é a conta compartilhada do projeto: todos os participantes podem editar, postar no feed e criar álbuns como {project.name}.</p>
+      {error && <div className="error">{error}</div>}
+      {info && <div className="notice">{info}</div>}
+      <div className="row">
+        {avatarSrc ? <img className="avatar" src={avatarSrc} alt="Foto do projeto" /> : <div className="avatar" />}
+        <div>
+          <label>Foto do projeto</label>
+          <input type="file" accept="image/*" onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) void uploadAvatar(f)
+          }} />
+        </div>
+      </div>
+      <form onSubmit={save}>
+        <label>Nome do projeto</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
+        <label>Descrição</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+        <label>Cidade</label>
+        <input value={city} onChange={(e) => setCity(e.target.value)} />
+        <label>Estilos</label>
+        <input value={styles} onChange={(e) => setStyles(e.target.value)} />
+        <button type="submit">Salvar perfil do projeto</button>
+      </form>
     </div>
   )
 }
