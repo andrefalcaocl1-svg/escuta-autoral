@@ -355,6 +355,25 @@ export default function Projects({
   return (
     <div>
       {error && <p className="error">{error}</p>}
+      {invites.length > 0 && (
+        <section className="card">
+          <h3 style={{ marginTop: 0 }}>📩 Convites para você</h3>
+          {invites.map((m) => {
+            const p = projects.find((pr) => pr.id === m.project_id)
+            return p ? (
+              <p key={m.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                <span>{p.kind === 'venue' ? '🏠' : '🎸'} <strong>{p.name}</strong></span>
+                <button type="button" onClick={() => setOpenId(p.id)}>Ver convite</button>
+              </p>
+            ) : null
+          })}
+        </section>
+      )}
+
+      {mine.length > 0 && <h3>Meus projetos</h3>}
+      {mine.map(projectCard)}
+      {others.length > 0 && <h3>Descobrir projetos</h3>}
+      {others.map(projectCard)}
       <section className="card">
         <h2 style={{ marginTop: 0 }}>🎸 Projetos</h2>
         <p className="muted">
@@ -387,25 +406,6 @@ export default function Projects({
         )}
       </section>
 
-      {invites.length > 0 && (
-        <section className="card">
-          <h3 style={{ marginTop: 0 }}>📩 Convites para você</h3>
-          {invites.map((m) => {
-            const p = projects.find((pr) => pr.id === m.project_id)
-            return p ? (
-              <p key={m.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                <span>{p.kind === 'venue' ? '🏠' : '🎸'} <strong>{p.name}</strong></span>
-                <button type="button" onClick={() => setOpenId(p.id)}>Ver convite</button>
-              </p>
-            ) : null
-          })}
-        </section>
-      )}
-
-      {mine.length > 0 && <h3>Meus projetos</h3>}
-      {mine.map(projectCard)}
-      {others.length > 0 && <h3>Descobrir projetos</h3>}
-      {others.map(projectCard)}
       {projects.length === 0 && <p className="muted">Nenhum projeto ainda. Crie o primeiro!</p>}
     </div>
   )
