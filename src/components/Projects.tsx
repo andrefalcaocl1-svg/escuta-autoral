@@ -347,7 +347,12 @@ export default function Projects({
           {p.city ? ` · 📍 ${p.city}` : ''} · {count} participante{count === 1 ? '' : 's'}
         </p>
         {p.description && <p>{p.description}</p>}
-        <button type="button" onClick={() => setOpenId(p.id)}>Abrir projeto</button>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {mine.includes(p) && (
+            <button type="button" onClick={() => onEnterProject(p)}>🔀 Usar a conta de {p.name}</button>
+          )}
+          <button type="button" className={mine.includes(p) ? 'secondary' : ''} onClick={() => setOpenId(p.id)}>Abrir projeto</button>
+        </div>
       </section>
     )
   }
