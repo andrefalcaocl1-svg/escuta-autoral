@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatDuration, resolveImageUrl } from '../lib/supabase'
+import { formatDuration, resolveImageUrl, supabase } from '../lib/supabase'
 import type { Photo } from '../lib/types'
 import PhotoReactions from './PhotoReactions'
 import ReportButton from './ReportButton'
@@ -52,6 +52,18 @@ export default function AlbumPlayer({
   const [error, setError] = useState('')
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
+  // Editar o nome da música clicando em cima (só o dono do álbum).
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingName, setEditingName] = useState('')
+  const [renamed, setRenamed] = useState<Record<string, string>>({})
+  const trackName = (track: Photo, i: number) => renamed[track.id] ?? track.caption ?? `Faixa ${i + 1}`
+  async function saveTrackName(track: Photo) {
+    const name = editingName.trim()
+    setEditingId(null)
+    if (!name || !supabase) return
+    const { error } = await supabase.from('photos').update({ caption: name }).eq('id', track.id)
+    if (!error) setRenamed((prev) => ({ ...prev, [track.id]: name }))
+  }
 
   const current = tracks[index] ?? null
   const currentUrl = current ? resolveImageUrl('album-tracks', current.storage_path) ?? '' : ''
@@ -207,7 +219,7 @@ export default function AlbumPlayer({
       </div>
 
       {onReorderTracks && tracks.length > 1 && (
-        <p className="muted">Para mudar a ordem das faixas, arraste pelo ⠿ para cima ou para baixo (ou use as setas ↑ ↓).</p>
+        <p className="muted">Para mudar a ordem das faixas, arraste pelo ⠿ (ou use as setas ↑ ↓). Para editar o nome de uma música, clique em cima do nome ✏️.</p>
       )}
       <ol className="track-list">
         {tracks.map((track, i) => (
@@ -239,11 +251,38 @@ export default function AlbumPlayer({
                 ⠿
               </span>
             )}
-            <button type="button" className="track-main" onClick={() => playAt(i)}>
-              <span className="track-number">{i === index && playing ? '▶' : i + 1}</span>
-              <span className="track-title">{track.caption || `Faixa ${i + 1}`}</span>
+            <span className="track-main">
+              <button type="button" className="track-number-btn" onClick={() => playAt(i)} aria-label={`Tocar ${trackName(track, i)}`}>
+                <span className="track-number">{i === index && playing ? '▶' : i + 1}</span>
+              </button>
+              {editingId === track.id ? (
+                <input
+                  className="track-name-input"
+                  value={editingName}
+                  autoFocus
+                  onChange={(e) => setEditingName(e.target.value)}
+                  onBlur={() => void saveTrackName(track)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void saveTrackName(track)
+                    if (e.key === 'Escape') setEditingId(null)
+                  }}
+                />
+              ) : onReorderTracks ? (
+                <button
+                  type="button"
+                  className="track-title-btn"
+                  title="Clique para editar o nome da música"
+                  onClick={() => { setEditingId(track.id); setEditingName(trackName(track, i)) }}
+                >
+                  <span className="track-title">{trackName(track, i)}</span> <span className="muted">✏️</span>
+                </button>
+              ) : (
+                <button type="button" className="track-title-btn" onClick={() => playAt(i)}>
+                  <span className="track-title">{trackName(track, i)}</span>
+                </button>
+              )}
               <span className="muted">{formatDuration(track.duration_seconds) ?? ''}</span>
-            </button>
+            </span>
             <span className="track-actions">
               {onReorderTracks && (
                 <>
