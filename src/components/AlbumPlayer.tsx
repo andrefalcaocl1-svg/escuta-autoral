@@ -4,6 +4,7 @@ import type { Photo } from '../lib/types'
 import PhotoReactions from './PhotoReactions'
 import ReportButton from './ReportButton'
 import { AlbumCoverImage } from './AlbumCover'
+import { playInMiniPlayer } from './MiniPlayer'
 
 /**
  * Player do álbum: toca todas as faixas em sequência.
@@ -179,6 +180,17 @@ export default function AlbumPlayer({
           {playing ? '⏸ Pausar' : '▶ Tocar o álbum'}
         </button>
         <button type="button" className="secondary" onClick={() => next()} aria-label="Próxima faixa">⏭</button>
+        <button
+          type="button"
+          className="secondary"
+          title="Continuar ouvindo ao trocar de aba"
+          onClick={() => {
+            setPlaying(false)
+            playInMiniPlayer({ albumTitle: albumTitle || 'Álbum', coverPath, tracks, startIndex: index })
+          }}
+        >
+          🎧 Mini player
+        </button>
         <button
           type="button"
           className={shuffle ? '' : 'secondary'}

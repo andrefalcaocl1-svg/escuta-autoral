@@ -23,6 +23,7 @@ import Notifications from './components/Notifications'
 import Onboarding from './components/Onboarding'
 import InstallApp from './components/InstallApp'
 import { setAppBadge } from './lib/push'
+import MiniPlayer from './components/MiniPlayer'
 
 type Tab = 'feed' | 'galleries' | 'discover' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
@@ -281,7 +282,8 @@ export default function App() {
   if (!session || !supabase) return <AuthScreen />
 
   return (
-    <div className="container">
+    <div className="container" style={{ paddingBottom: 110 }}>
+      <MiniPlayer />
       <header className="top">
         <div className="brand">🎧 Escuta <span>Autoral</span></div>
         <div className="row">

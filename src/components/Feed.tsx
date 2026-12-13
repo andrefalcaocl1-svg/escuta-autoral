@@ -7,6 +7,7 @@ import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
 import LinkEmbed, { canEmbed } from './LinkEmbed'
 import AlbumPlayer from './AlbumPlayer'
 import { AlbumCoverImage } from './AlbumCover'
+import { playInMiniPlayer } from './MiniPlayer'
 import { sortTracks, type Photo } from '../lib/types'
 
 interface FeedPost {
@@ -393,9 +394,17 @@ export default function Feed({
                       {item.post.albumTracks?.length} faixa{(item.post.albumTracks?.length ?? 0) === 1 ? '' : 's'}
                     </span>
                   </span>
+                  <button type="button" className="secondary"
+                    onClick={() => playInMiniPlayer({
+                      albumTitle: item.post.albumTitle ?? 'Álbum',
+                      coverPath: item.post.albumCover,
+                      tracks: item.post.albumTracks ?? [],
+                    })}>
+                    ▶ Ouvir
+                  </button>
                   <button type="button"
                     onClick={() => setExpandedAlbums((prev) => new Set(prev).add(item.post.id))}>
-                    ▼ Expandir e ouvir
+                    ▼ Expandir
                   </button>
                 </div>
               )
