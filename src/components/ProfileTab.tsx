@@ -8,6 +8,14 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   const [name, setName] = useState(profile.display_name)
   const [bio, setBio] = useState(profile.bio)
   const [city, setCity] = useState(profile.city ?? '')
+  const [accountType, setAccountType] = useState<'artist' | 'contractor'>(profile.account_type ?? 'artist')
+  const [venueType, setVenueType] = useState(profile.venue_type ?? '')
+  const [neighborhood, setNeighborhood] = useState(profile.neighborhood ?? '')
+  const [capacity, setCapacity] = useState(profile.capacity ? String(profile.capacity) : '')
+  const [styles, setStyles] = useState(profile.styles ?? '')
+  const [whatsapp, setWhatsapp] = useState(profile.whatsapp ?? '')
+  const [instagram, setInstagram] = useState(profile.instagram ?? '')
+  const [contactEmail, setContactEmail] = useState(profile.contact_email ?? '')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -26,6 +34,14 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           display_name: name.trim(),
           bio: bio.trim(),
           city: city.trim(),
+          account_type: accountType,
+          venue_type: venueType.trim(),
+          neighborhood: neighborhood.trim(),
+          capacity: capacity ? Number(capacity) : null,
+          styles: styles.trim(),
+          whatsapp: whatsapp.trim(),
+          instagram: instagram.trim().replace(/^@/, ''),
+          contact_email: contactEmail.trim(),
           updated_at: new Date().toISOString(),
         })
         .eq('id', profile.id)
@@ -88,7 +104,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   return (
     <>
     <div className="card">
-      <h2>Meu perfil</h2>
+      <h2>Meu perfil {accountType === 'contractor' ? '🎤 Contratante' : '🎧 Artista'}</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
@@ -111,12 +127,35 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         </div>
       </div>
       <form onSubmit={save}>
-        <label>Nome ou nome artístico</label>
+        <label>Tipo de conta</label>
+        <div className="row">
+          <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎧 Artista / músico</button>
+          <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎤 Contratante / casa de show</button>
+        </div>
+        <label>{accountType === 'contractor' ? 'Nome da casa, produtora ou evento' : 'Nome ou nome artístico'}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} required />
         <label>Descrição</label>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Ex.: MPB autoral do Rio — voz, violão e canções próprias. Shows e parcerias por DM." />
         <label>Cidade</label>
         <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ex.: Rio de Janeiro, RJ" />
+        {accountType === 'contractor' && (
+          <>
+            <label>Tipo de espaço</label>
+            <input value={venueType} onChange={(e) => setVenueType(e.target.value)} placeholder="Ex.: casa de show, bar, produtora, festival" />
+            <label>Bairro</label>
+            <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Ex.: Botafogo" />
+            <label>Capacidade (pessoas)</label>
+            <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="Ex.: 200" />
+            <label>Estilos que você procura</label>
+            <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB, samba, rock autoral" />
+          </>
+        )}
+        <label>WhatsApp para contato</label>
+        <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 21 99999-9999" />
+        <label>Instagram</label>
+        <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="Ex.: @suacasa" />
+        <label>E-mail para contato</label>
+        <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Ex.: shows@suacasa.com.br" />
         <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar perfil'}</button>
       </form>
     </div>

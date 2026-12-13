@@ -137,7 +137,38 @@ export default function UserProfile({
               )}
               <div>
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
-                {profile.city && <p className="muted" style={{ margin: '4px 0 0' }}>📍 {profile.city}</p>}
+                <p style={{ margin: '4px 0 0' }}>
+                  <span className="badge ok">
+                    {profile.account_type === 'contractor' ? '🎤 Contratante' : '🎧 Artista'}
+                  </span>
+                  {profile.venue_type && <span className="muted"> {profile.venue_type}</span>}
+                </p>
+                {(profile.city || profile.neighborhood) && (
+                  <p className="muted" style={{ margin: '4px 0 0' }}>
+                    📍 {[profile.neighborhood, profile.city].filter(Boolean).join(', ')}
+                  </p>
+                )}
+                {profile.capacity ? <p className="muted" style={{ margin: '4px 0 0' }}>👥 Capacidade: {profile.capacity} pessoas</p> : null}
+                {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 Procura: {profile.styles}</p>}
+                {(profile.whatsapp || profile.instagram || profile.contact_email) && (
+                  <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                    {profile.whatsapp && (
+                      <a href={`https://wa.me/${profile.whatsapp.replace(/\D/g, '').replace(/^(?!55)/, '55')}`} target="_blank" rel="noopener noreferrer">
+                        <button type="button">💬 WhatsApp</button>
+                      </a>
+                    )}
+                    {profile.instagram && (
+                      <a href={`https://instagram.com/${profile.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer">
+                        <button type="button" className="secondary">📷 Instagram</button>
+                      </a>
+                    )}
+                    {profile.contact_email && (
+                      <a href={`mailto:${profile.contact_email}`}>
+                        <button type="button" className="secondary">✉️ E-mail</button>
+                      </a>
+                    )}
+                  </div>
+                )}
                 {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
               </div>
             </div>
@@ -220,6 +251,8 @@ export default function UserProfile({
             <>
               <ProfilePhotos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               <YoutubeVideos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
+              {profile.account_type !== 'contractor' && (
+                <>
               <h2>Álbuns de {profile.display_name || 'Usuário'}</h2>
               <p className="muted">Os álbuns são públicos: ouça o álbum inteiro e curta os que você gostar.</p>
               {items.length === 0 ? (
@@ -239,6 +272,8 @@ export default function UserProfile({
                     </div>
                   </div>
                 ))
+              )}
+                </>
               )}
             </>
           )}

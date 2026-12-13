@@ -424,12 +424,13 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, display_name, bio, is_admin)
+  insert into public.profiles (id, email, display_name, bio, account_type, is_admin)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data ->> 'display_name', split_part(new.email, '@', 1)),
     '',
+    case when new.raw_user_meta_data ->> 'account_type' = 'contractor' then 'contractor' else 'artist' end,
     -- PRIMEIRO usuário real vira administrador da moderação
     -- automaticamente: só se ainda não existir nenhum admin E o e-mail
     -- não for de demonstração (*.demo@escuta-autoral.demo — os perfis
@@ -1543,11 +1544,11 @@ grant select on public.admin_demo_log to authenticated;
 -- aplicar em bancos que já existem.
 -- ---------------------------------------------------------------------------
 revoke select, insert, update, delete on public.profiles from anon, authenticated;
-grant select (id, display_name, bio, city, avatar_url, created_at)
+grant select (id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, avatar_url, created_at)
   on public.profiles to authenticated;
-grant insert (id, email, display_name, bio, city, avatar_url, created_at, updated_at)
+grant insert (id, email, display_name, bio, city, account_type, avatar_url, created_at, updated_at)
   on public.profiles to authenticated;
-grant update (display_name, bio, city, avatar_url, updated_at)
+grant update (display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, avatar_url, updated_at)
   on public.profiles to authenticated;
 
 -- ============================================================
@@ -1886,3 +1887,22 @@ create policy "profile_photos_delete_own" on public.profile_photos
 -- ============================================================
 alter table public.profiles add column if not exists city text not null default '';
 grant select (city), update (city) on public.profiles to authenticated;
+
+-- ============================================================
+-- Escuta Autoral — Conta de contratante
+-- Artista (padrão) posta álbuns; contratante (produtor, casa de
+-- show, bar, evento) tem ficha do espaço e contato, sem álbuns.
+-- ============================================================
+alter table public.profiles add column if not exists account_type text not null default 'artist'
+  check (account_type in ('artist', 'contractor'));
+alter table public.profiles add column if not exists venue_type text not null default '';
+alter table public.profiles add column if not exists neighborhood text not null default '';
+alter table public.profiles add column if not exists capacity integer;
+alter table public.profiles add column if not exists styles text not null default '';
+alter table public.profiles add column if not exists whatsapp text not null default '';
+alter table public.profiles add column if not exists instagram text not null default '';
+alter table public.profiles add column if not exists contact_email text not null default '';
+grant select (account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email),
+      update (account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email),
+      insert (account_type)
+  on public.profiles to authenticated;

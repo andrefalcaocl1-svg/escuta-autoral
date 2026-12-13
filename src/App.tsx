@@ -279,7 +279,9 @@ export default function App() {
       )}
       <nav className="tabs">
         <button className={tab === 'feed' ? 'active' : ''} onClick={() => goTab('feed')}>Feed</button>
-        <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
+        {profile?.account_type !== 'contractor' && (
+          <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
+        )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
@@ -314,7 +316,7 @@ export default function App() {
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
           {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
-          {tab === 'galleries' && <MyGalleries userId={session.user.id} />}
+          {tab === 'galleries' && profile?.account_type !== 'contractor' && <MyGalleries userId={session.user.id} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'friends' && (

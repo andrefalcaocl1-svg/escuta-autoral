@@ -6,6 +6,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [accountType, setAccountType] = useState<'artist' | 'contractor'>('artist')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
@@ -21,13 +22,13 @@ export default function AuthScreen() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name.trim() || email.split('@')[0] } },
+          options: { data: { display_name: name.trim() || email.split('@')[0], account_type: accountType } },
         })
         if (error) throw error
         if (data.user) {
           try {
             await supabase.from('profiles').upsert(
-              { id: data.user.id, email, display_name: name.trim() || email.split('@')[0] },
+              { id: data.user.id, email, display_name: name.trim() || email.split('@')[0], account_type: accountType },
               { onConflict: 'id', ignoreDuplicates: true },
             )
           } catch {
@@ -61,8 +62,22 @@ export default function AuthScreen() {
         <form onSubmit={submit}>
           {mode === 'signup' && (
             <>
-              <label>Seu nome ou nome artístico</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ex.: Ana Silva" />
+              <label>Que tipo de conta você quer?</label>
+              <div className="row">
+                <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>
+                  🎧 Artista / músico
+                </button>
+                <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>
+                  🎤 Contratante / casa de show
+                </button>
+              </div>
+              <p className="muted">
+                {accountType === 'artist'
+                  ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata.'
+                  : 'Para produtores, casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
+              </p>
+              <label>{accountType === 'artist' ? 'Seu nome ou nome artístico' : 'Nome da casa, produtora ou evento'}</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder={accountType === 'artist' ? 'Ex.: Ana Silva' : 'Ex.: Audio Rebel'} />
             </>
           )}
           <label>E-mail</label>

@@ -17,6 +17,15 @@ export interface Profile {
   bio: string
   /** Cidade do artista (ex.: Rio de Janeiro, RJ). */
   city?: string
+  /** 'artist' = músico; 'contractor' = contratante/produtor/casa de show. */
+  account_type?: 'artist' | 'contractor'
+  venue_type?: string
+  neighborhood?: string
+  capacity?: number | null
+  styles?: string
+  whatsapp?: string
+  instagram?: string
+  contact_email?: string
   avatar_url: string | null
   /**
    * true = perfil de demonstração. Marca só interna do banco: não é
@@ -43,7 +52,8 @@ export interface Profile {
  * ficam fora: para os outros usuários, um perfil demo é um perfil
  * normal, sem selo nem qualquer aviso.
  */
-export const PROFILE_PUBLIC_COLUMNS = 'id, display_name, bio, city, avatar_url, created_at'
+export const PROFILE_PUBLIC_COLUMNS =
+  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, avatar_url, created_at'
 
 export interface Gallery {
   id: string
