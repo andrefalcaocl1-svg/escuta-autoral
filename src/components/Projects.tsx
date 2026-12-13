@@ -328,55 +328,6 @@ export default function Projects({
           </section>
         )}
 
-        {isMember && (
-          <>
-            <section className="card">
-              <h3 style={{ marginTop: 0 }}>💬 Chat do projeto</h3>
-              <div style={{ maxHeight: 320, overflowY: 'auto' }}>
-                {messages.length === 0 && <p className="muted">Nenhuma mensagem ainda. Diga oi para o grupo!</p>}
-                {messages.map((m) => (
-                  <p key={m.id} style={{ margin: '6px 0' }}>
-                    <strong>{m.sender_id === userId ? 'Você' : m.senderName}:</strong> {m.body}
-                  </p>
-                ))}
-              </div>
-              <div className="row" style={{ flexWrap: 'wrap' }}>
-                <input value={messageText} onChange={(e) => setMessageText(e.target.value)}
-                  placeholder="Mensagem para o grupo"
-                  onKeyDown={(e) => { if (e.key === 'Enter') void sendMessage() }} />
-                <button type="button" onClick={() => void sendMessage()}>Enviar</button>
-              </div>
-            </section>
-
-            <section className="card">
-              <h3 style={{ marginTop: 0 }}>Postar como {open.name}</h3>
-              <textarea value={postText} onChange={(e) => setPostText(e.target.value)}
-                placeholder={`Novidade do projeto para o feed...`} />
-              <button type="button" onClick={() => void postAsProject()}>Publicar no feed como o projeto</button>
-            </section>
-
-            {open.kind === 'artist' && (
-              <section className="card">
-                <h3 style={{ marginTop: 0 }}>Álbuns do projeto</h3>
-                <div className="row" style={{ flexWrap: 'wrap' }}>
-                  <input value={albumTitle} onChange={(e) => setAlbumTitle(e.target.value)}
-                    placeholder="Nome do álbum novo" />
-                  <button type="button" onClick={() => void createAlbum()}>Criar álbum do projeto</button>
-                </div>
-              </section>
-            )}
-          </>
-        )}
-
-        {open.kind === 'artist' && albums.map((album) => (
-          <section className="card" key={album.id}>
-            <h3 style={{ marginTop: 0 }}>💿 {album.title}</h3>
-            <AlbumPlayer tracks={tracksByAlbum[album.id] ?? []} userId={userId}
-              albumId={album.id} albumTitle={album.title} ownerId={album.owner_id}
-              coverPath={album.cover_path} />
-            {isMember && <PhotoUpload gallery={album} onUploaded={() => void loadDetail()} />}
-          </section>
-        ))}
       </div>
     )
   }

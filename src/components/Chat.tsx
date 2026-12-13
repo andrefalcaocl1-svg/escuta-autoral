@@ -31,6 +31,10 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null)
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
+  const [groups, setGroups] = useState<{ id: string; name: string; kind: string; last?: string; lastAt?: string }[]>([])
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null)
+  const [groupMessages, setGroupMessages] = useState<{ id: string; sender_id: string; body: string; created_at: string; senderName?: string }[]>([])
+  const [groupDraft, setGroupDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -110,10 +114,58 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
       .eq('is_read', false)
   }
 
+  async function loadGroups() {
+    if (!supabase) return
+    const [{ data: owned }, { data: memberships }] = await Promise.all([
+      supabase.from('projects').select('id, name, kind').eq('owner_id', userId),
+      supabase.from('project_members').select('project_id').eq('user_id', userId).eq('status', 'accepted'),
+    ])
+    const memberIds = ((memberships as { project_id: string }[]) ?? []).map((m) => m.project_id)
+    const { data: memberProjects } = memberIds.length
+      ? await supabase.from('projects').select('id, name, kind').in('id', memberIds)
+      : { data: [] }
+    const all = [...((owned as typeof groups) ?? []), ...((memberProjects as typeof groups) ?? [])]
+    const unique = [...new Map(all.map((g) => [g.id, g])).values()]
+    if (unique.length) {
+      const { data: lastMsgs } = await supabase.from('project_messages')
+        .select('project_id, body, created_at').in('project_id', unique.map((g) => g.id))
+        .order('created_at', { ascending: false }).limit(100)
+      for (const g of unique) {
+        const last = ((lastMsgs as { project_id: string; body: string; created_at: string }[]) ?? [])
+          .find((m) => m.project_id === g.id)
+        if (last) { g.last = last.body; g.lastAt = last.created_at }
+      }
+    }
+    setGroups(unique)
+  }
+
+  async function loadGroupMessages(projectId: string) {
+    if (!supabase) return
+    const { data } = await supabase.from('project_messages').select('*')
+      .eq('project_id', projectId).order('created_at', { ascending: true }).limit(200)
+    const msgs = (data as typeof groupMessages) ?? []
+    const ids = [...new Set(msgs.map((m) => m.sender_id))]
+    const { data: profs } = ids.length
+      ? await supabase.from('profiles').select('id, display_name').in('id', ids)
+      : { data: [] }
+    const byId = new Map(((profs as { id: string; display_name: string }[]) ?? []).map((pr) => [pr.id, pr.display_name]))
+    setGroupMessages(msgs.map((m) => ({ ...m, senderName: byId.get(m.sender_id) ?? 'Alguém' })))
+  }
+
+  async function sendGroup() {
+    if (!supabase || !selectedGroupId || !groupDraft.trim()) return
+    const { error } = await supabase.from('project_messages').insert({
+      project_id: selectedGroupId, sender_id: userId, body: groupDraft.trim().slice(0, 2000),
+    })
+    if (error) setError(error.message)
+    else { setGroupDraft(''); await loadGroupMessages(selectedGroupId); await loadGroups() }
+  }
+
   useEffect(() => {
     void loadConversations()
+    void loadGroups()
     void loadProfiles()
-    const timer = window.setInterval(() => void loadConversations(), 10_000)
+    const timer = window.setInterval(() => { void loadConversations(); void loadGroups() }, 10_000)
     return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId])
@@ -127,8 +179,16 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
   }, [selectedId])
 
   useEffect(() => {
+    if (!selectedGroupId) { setGroupMessages([]); return }
+    void loadGroupMessages(selectedGroupId)
+    const timer = window.setInterval(() => void loadGroupMessages(selectedGroupId), 10_000)
+    return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroupId])
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, groupMessages])
 
   function openConversation(otherId: string) {
     setSelectedId(otherId)
@@ -206,6 +266,49 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
         </div>
       )}
       {error && <div className="error">{error}</div>}
+
+      {groups.length > 0 && (
+        <>
+          <h3>💬 Grupos dos projetos</h3>
+          <div className="chat-list" style={{ marginBottom: 16 }}>
+            {groups.map((g) => (
+              <button key={g.id}
+                className={`chat-list-item${selectedGroupId === g.id ? ' active' : ''}`}
+                onClick={() => { setSelectedGroupId(selectedGroupId === g.id ? null : g.id); setSelectedId(null) }}>
+                <span style={{ textAlign: 'left', minWidth: 0 }}>
+                  <strong>{g.kind === 'venue' ? '🏠' : '🎸'} {g.name}</strong>
+                  <span className="muted" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {g.last ?? 'Chat do grupo — diga oi!'}
+                  </span>
+                </span>
+                {g.lastAt && <span className="muted">{formatTime(g.lastAt)}</span>}
+              </button>
+            ))}
+          </div>
+          {selectedGroupId && (
+            <div className="chat-view" style={{ marginBottom: 20 }}>
+              <strong>{groups.find((g) => g.id === selectedGroupId)?.name}</strong>
+              <div className="chat-messages">
+                {groupMessages.length === 0 ? (
+                  <p className="muted">Nenhuma mensagem ainda. Escreva a primeira abaixo.</p>
+                ) : groupMessages.map((m) => (
+                  <div key={m.id} className={`chat-msg${m.sender_id === userId ? ' mine' : ''}`}>
+                    <div><strong>{m.sender_id === userId ? 'Você' : m.senderName}:</strong> {m.body}</div>
+                    <div className="muted" style={{ fontSize: 12 }}>{formatTime(m.created_at)}</div>
+                  </div>
+                ))}
+                <div ref={bottomRef} />
+              </div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <input value={groupDraft} onChange={(e) => setGroupDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void sendGroup() }}
+                  placeholder="Mensagem para o grupo…" maxLength={2000} style={{ margin: 0, flex: 1 }} />
+                <button onClick={() => void sendGroup()} disabled={!groupDraft.trim()}>Enviar</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       <label>Nova conversa</label>
       <select
