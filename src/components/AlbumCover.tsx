@@ -13,14 +13,28 @@ export function AlbumCoverImage({
   size?: number
 }) {
   const url = resolveImageUrl('album-tracks', coverPath)
+  const [open, setOpen] = useState(false)
   if (url) {
     return (
-      <img
-        src={url}
-        alt={title ? `Capa do álbum ${title}` : 'Capa do álbum'}
-        className="album-cover-img"
-        style={{ width: size, height: size }}
-      />
+      <>
+        <img
+          src={url}
+          alt={title ? `Capa do álbum ${title}` : 'Capa do álbum'}
+          title="Clique para ver a capa grande"
+          className="album-cover-img"
+          style={{ width: size, height: size, cursor: 'pointer' }}
+          onClick={(e) => { e.stopPropagation(); setOpen(true) }}
+        />
+        {open && (
+          <div className="lightbox" onClick={(e) => { e.stopPropagation(); setOpen(false) }}>
+            <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
+              <img src={url} alt={title ? `Capa do álbum ${title}` : 'Capa do álbum'} />
+              {title && <p className="muted">{title}</p>}
+              <button type="button" onClick={() => setOpen(false)}>Fechar ✕</button>
+            </div>
+          </div>
+        )}
+      </>
     )
   }
   return (
