@@ -20,6 +20,7 @@ interface FeedPost {
   gallery_id: string | null
   project_id?: string | null
   projectName?: string | null
+  projectAvatar?: string | null
   albumTitle?: string | null
   albumCover?: string | null
   albumOwnerId?: string | null
@@ -104,10 +105,10 @@ export default function Feed({
     )
     const projectIds = [...new Set(rawPosts.map((p) => p.project_id).filter(Boolean))] as string[]
     const { data: projectRows } = projectIds.length
-      ? await supabase.from('projects').select('id, name, kind').in('id', projectIds)
+      ? await supabase.from('projects').select('id, name, kind, avatar_path').in('id', projectIds)
       : { data: [] }
-    const projectById = new Map(((projectRows as { id: string; name: string; kind: string }[]) ?? [])
-      .map((pr) => [pr.id, `${pr.kind === 'venue' ? '🏠' : '🎸'} ${pr.name}`]))
+    const projectById = new Map(((projectRows as { id: string; name: string; kind: string; avatar_path: string | null }[]) ?? [])
+      .map((pr) => [pr.id, { label: `${pr.kind === 'venue' ? '🏠' : '🎸'} ${pr.name}`, avatar: pr.avatar_path }]))
     const albumIds = [...new Set(rawPosts.map((p) => p.gallery_id).filter(Boolean))] as string[]
     const [{ data: albumRows }, { data: trackRows }] = albumIds.length
       ? await Promise.all([
@@ -126,7 +127,8 @@ export default function Feed({
       albumCover: p.gallery_id ? (albumById.get(p.gallery_id)?.cover_path ?? null) : null,
       albumOwnerId: p.gallery_id ? (albumById.get(p.gallery_id)?.owner_id ?? null) : null,
       albumTracks: p.gallery_id ? sortTracks(tracksByAlbum.get(p.gallery_id) ?? []) : [],
-      projectName: p.project_id ? (projectById.get(p.project_id) ?? null) : null,
+      projectName: p.project_id ? (projectById.get(p.project_id)?.label ?? null) : null,
+      projectAvatar: p.project_id ? (projectById.get(p.project_id)?.avatar ?? null) : null,
       ...p,
       author: p.author_id ? (authorById.get(p.author_id) ?? null) : null,
     }))
@@ -350,13 +352,14 @@ export default function Feed({
               <UserChip
                 userId={item.post.author_id}
                 name={item.post.projectName ?? item.post.author?.display_name ?? 'Usuário'}
-                avatarUrl={item.post.author?.avatar_url}
+                avatarUrl={item.post.projectName ? item.post.projectAvatar : item.post.author?.avatar_url}
+                avatarBucket={item.post.projectName ? 'album-tracks' : 'avatars'}
                 onViewProfile={onViewProfile}
               />
               <div>
                 <span className="muted">· {timeAgo(item.post.created_at)}{item.post.projectName && item.post.author ? ` · postado por ${item.post.author.display_name}` : ''}</span>
                 {item.post.kind === 'gallery' && (
-                  <div className="muted">compartilhou o álbum “{item.post.albumTitle ?? item.post.body}”</div>
+                  <div className="muted">compartilhou um álbum</div>
                 )}
                 {item.post.kind === 'gallery' && item.post.gallery_id && (
                   <div style={{ marginTop: 8 }}>

@@ -9,19 +9,21 @@ export default function UserChip({
   name,
   avatarUrl,
   subtitle,
+  avatarBucket = 'avatars',
   onViewProfile,
 }: {
   userId: string | null | undefined
   name: string
   avatarUrl: string | null | undefined
   subtitle?: string
+  avatarBucket?: 'avatars' | 'album-tracks'
   onViewProfile?: (id: string) => void
 }) {
   const clickable = Boolean(userId && onViewProfile)
   const content = (
     <>
       {avatarUrl ? (
-        <img className="avatar-sm" src={resolveImageUrl('avatars', avatarUrl) ?? ''} alt={name} />
+        <img className="avatar-sm" src={resolveImageUrl(avatarBucket, avatarUrl) ?? ''} alt={name} />
       ) : (
         <span className="avatar-sm demo-avatar-fallback">{name.slice(0, 1).toUpperCase() || '?'}</span>
       )}
