@@ -30,7 +30,26 @@ function FullscreenBox({ children }: { children: ReactNode }) {
  * álbum, playlist, artista), SoundCloud, Vimeo e Instagram.
  * Link que não dá para embutir continua como link normal.
  */
-export default function LinkEmbed({ url }: { url: string }) {
+/** Desembrulha link de redirecionamento (ex.: l.instagram.com/?u=...). */
+export function unwrapUrl(url: string): string {
+  let current = url
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const parsed = new URL(current)
+      const host = parsed.hostname.replace(/^www\./, '')
+      const inner = parsed.searchParams.get('u') || parsed.searchParams.get('url')
+      if ((host.startsWith('l.') || host.includes('redirect')) && inner) {
+        current = inner
+        continue
+      }
+    } catch { /* mantém o original */ }
+    break
+  }
+  return current
+}
+
+export default function LinkEmbed({ url: rawUrl }: { url: string }) {
+  const url = unwrapUrl(rawUrl)
   const youtubeId = youtubeIdFromUrl(url)
   if (youtubeId) return <YoutubeEmbed youtubeId={youtubeId} />
 
@@ -123,7 +142,8 @@ export default function LinkEmbed({ url }: { url: string }) {
 }
 
 /** true se o link abre embutido no feed (aí não precisa mostrar o endereço). */
-export function canEmbed(url: string): boolean {
+export function canEmbed(rawUrl: string): boolean {
+  const url = unwrapUrl(rawUrl)
   if (youtubeIdFromUrl(url)) return true
   try {
     const parsed = new URL(url)
