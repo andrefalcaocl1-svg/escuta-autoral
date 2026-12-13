@@ -40,6 +40,7 @@ interface ArtistResult {
   city?: string
   styles?: string
   format?: string
+  repertoire?: string
   available_for_shows?: boolean
 }
 
@@ -75,6 +76,7 @@ export default function ShowCalls({
   const [searchCity, setSearchCity] = useState('')
   const [searchStyle, setSearchStyle] = useState('')
   const [onlyAvailable, setOnlyAvailable] = useState(true)
+  const [searchRepertoire, setSearchRepertoire] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -92,7 +94,7 @@ export default function ShowCalls({
       supabase.from('show_applications').select('*').order('created_at', { ascending: false }),
       supabase.from('show_invites').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles')
-        .select('id, display_name, avatar_url, city, styles, format, available_for_shows')
+        .select('id, display_name, avatar_url, city, styles, format, repertoire, available_for_shows')
         .eq('account_type', 'artist').neq('id', userId).limit(200),
     ])
     if (callsRes.error) {
@@ -297,6 +299,12 @@ export default function ShowCalls({
             <input value={searchCity} onChange={(e) => setSearchCity(e.target.value)} placeholder="Cidade (ex.: Rio)" style={{ flex: 1 }} />
             <input value={searchStyle} onChange={(e) => setSearchStyle(e.target.value)} placeholder="Estilo (ex.: MPB)" style={{ flex: 1 }} />
           </div>
+          <div className="row">
+            <button type="button" className={searchRepertoire === '' ? '' : 'secondary'} onClick={() => setSearchRepertoire('')}>Todos</button>
+            <button type="button" className={searchRepertoire === 'autoral' ? '' : 'secondary'} onClick={() => setSearchRepertoire('autoral')}>✍️ Autoral</button>
+            <button type="button" className={searchRepertoire === 'cover' ? '' : 'secondary'} onClick={() => setSearchRepertoire('cover')}>🎵 Cover</button>
+            <button type="button" className={searchRepertoire === 'ambos' ? '' : 'secondary'} onClick={() => setSearchRepertoire('ambos')}>✍️🎵 Os dois</button>
+          </div>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} style={{ width: 'auto' }} />
             Só quem está disponível para shows
@@ -305,13 +313,14 @@ export default function ShowCalls({
             .filter((a) => !onlyAvailable || a.available_for_shows)
             .filter((a) => !searchCity.trim() || (a.city ?? '').toLowerCase().includes(searchCity.trim().toLowerCase()))
             .filter((a) => !searchStyle.trim() || (a.styles ?? '').toLowerCase().includes(searchStyle.trim().toLowerCase()))
+            .filter((a) => !searchRepertoire || a.repertoire === searchRepertoire || (searchRepertoire !== 'ambos' && a.repertoire === 'ambos'))
             .map((artist) => (
               <div key={artist.id} className="row" style={{ justifyContent: 'space-between', marginTop: 10, flexWrap: 'wrap' }}>
                 <div>
                   <UserChip userId={artist.id} name={artist.display_name} avatarUrl={artist.avatar_url} onViewProfile={onViewProfile} />
                   <div className="muted">
                     {artist.city ? `📍 ${artist.city}` : ''}{artist.styles ? ` · 🎶 ${artist.styles}` : ''}
-                    {artist.format ? ` · 🎤 ${artist.format}` : ''}
+                    {artist.format ? ` · 🎤 ${artist.format}` : ''}{artist.repertoire ? ` · ${artist.repertoire === 'autoral' ? '✍️ autoral' : artist.repertoire === 'cover' ? '🎵 cover' : '✍️🎵 autoral e cover'}` : ''}
                     {artist.available_for_shows ? ' · 🟢 disponível' : ''}
                   </div>
                 </div>

@@ -156,6 +156,11 @@ export default function UserProfile({
                 {profile.capacity ? <p className="muted" style={{ margin: '4px 0 0' }}>👥 Capacidade: {profile.capacity} pessoas</p> : null}
                 {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 {profile.account_type === 'contractor' ? 'Procura' : 'Toca'}: {profile.styles}</p>}
                 {profile.format && <p className="muted" style={{ margin: '4px 0 0' }}>🎤 Formato: {profile.format}</p>}
+                {profile.repertoire && (
+                  <p className="muted" style={{ margin: '4px 0 0' }}>
+                    {profile.repertoire === 'autoral' ? '✍️ Repertório autoral' : profile.repertoire === 'cover' ? '🎵 Repertório cover' : '✍️🎵 Autoral e cover'}
+                  </p>
+                )}
                 {profile.available_for_shows && <p style={{ margin: '4px 0 0' }}><span className="badge ok">🟢 Disponível para shows</span></p>}
                 {(profile.whatsapp || profile.instagram || profile.contact_email) && (
                   <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>

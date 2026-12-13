@@ -18,6 +18,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   const [contactEmail, setContactEmail] = useState(profile.contact_email ?? '')
   const [available, setAvailable] = useState(Boolean(profile.available_for_shows))
   const [format, setFormat] = useState(profile.format ?? '')
+  const [repertoire, setRepertoire] = useState(profile.repertoire ?? '')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -46,6 +47,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           contact_email: contactEmail.trim(),
           available_for_shows: available,
           format: format.trim(),
+          repertoire,
           updated_at: new Date().toISOString(),
         })
         .eq('id', profile.id)
@@ -158,6 +160,12 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           <>
             <label>Estilos que você toca</label>
             <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, samba" />
+            <label>Repertório</label>
+            <div className="row">
+              <button type="button" className={repertoire === 'autoral' ? '' : 'secondary'} onClick={() => setRepertoire('autoral')}>✍️ Autoral</button>
+              <button type="button" className={repertoire === 'cover' ? '' : 'secondary'} onClick={() => setRepertoire('cover')}>🎵 Cover</button>
+              <button type="button" className={repertoire === 'ambos' ? '' : 'secondary'} onClick={() => setRepertoire('ambos')}>✍️🎵 Os dois</button>
+            </div>
             <label>Formato</label>
             <input value={format} onChange={(e) => setFormat(e.target.value)} placeholder="Ex.: solo voz e violão, duo, banda" />
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

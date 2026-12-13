@@ -1544,11 +1544,11 @@ grant select on public.admin_demo_log to authenticated;
 -- aplicar em bancos que já existem.
 -- ---------------------------------------------------------------------------
 revoke select, insert, update, delete on public.profiles from anon, authenticated;
-grant select (id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, avatar_url, created_at)
+grant select (id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, avatar_url, created_at)
   on public.profiles to authenticated;
 grant insert (id, email, display_name, bio, city, account_type, avatar_url, created_at, updated_at)
   on public.profiles to authenticated;
-grant update (display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, avatar_url, updated_at)
+grant update (display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, avatar_url, updated_at)
   on public.profiles to authenticated;
 
 -- ============================================================
@@ -2036,3 +2036,8 @@ create policy "show_invites_update_artist" on public.show_invites
 drop policy if exists "show_invites_delete_contractor" on public.show_invites;
 create policy "show_invites_delete_contractor" on public.show_invites
   for delete to authenticated using (contractor_id = auth.uid());
+
+-- Repertório do artista: autoral, cover ou os dois.
+alter table public.profiles add column if not exists repertoire text not null default ''
+  check (repertoire in ('', 'autoral', 'cover', 'ambos'));
+grant select (repertoire), update (repertoire) on public.profiles to authenticated;
