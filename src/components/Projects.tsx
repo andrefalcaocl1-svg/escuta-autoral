@@ -31,7 +31,7 @@ interface Member {
 interface GroupMessage { id: string; sender_id: string; body: string; created_at: string; senderName?: string }
 
 const TYPE_LABEL: Record<string, string> = {
-  artist: '🎤 Artista', contractor: '🎧 Contratante', producer: '🎛️ Produtor',
+  artist: '🎤 Artista', contractor: '🎧 Contratante', producer: '🎛️ Produtor/empresário',
 }
 
 export default function Projects({
@@ -281,8 +281,8 @@ export default function Projects({
           {!canJoin && !isMember && (
             <p className="muted">
               {open.kind === 'venue'
-                ? 'Na equipe da casa só entram produtores, junto com a casa.'
-                : 'Neste projeto entram artistas e produtores.'}
+                ? 'Na equipe da casa só entram produtor/empresárioes/empresários, junto com a casa.'
+                : 'Neste projeto entram artistas e produtor/empresárioes/empresários.'}
             </p>
           )}
         </section>
@@ -292,12 +292,12 @@ export default function Projects({
             <h3 style={{ marginTop: 0 }}>Convidar para o projeto</h3>
             <p className="muted">
               {open.kind === 'venue'
-                ? 'Busque um produtor pelo nome para convidar para a equipe da casa.'
-                : 'Busque um artista ou produtor pelo nome para convidar.'}
+                ? 'Busque um produtor/empresário pelo nome para convidar para a equipe da casa.'
+                : 'Busque um artista ou produtor/empresário pelo nome para convidar.'}
             </p>
             <div className="row" style={{ flexWrap: 'wrap' }}>
               <input value={inviteSearch} onChange={(e) => setInviteSearch(e.target.value)}
-                placeholder="Nome do artista ou produtor" />
+                placeholder="Nome do artista ou produtor/empresário" />
               <button type="button" onClick={() => void searchCandidates()}>Buscar</button>
             </div>
             {candidates.map((c) => (
@@ -394,13 +394,13 @@ export default function Projects({
             <button type="button" onClick={() => void createProject()}>Criar projeto</button>
             <p className="muted">
               {accountType === 'contractor'
-                ? 'Na equipe da casa só entram produtores, junto com você.'
-                : 'Depois de criar, convide outros artistas e produtores para participar.'}
+                ? 'Na equipe da casa só entram produtor/empresárioes/empresários, junto com você.'
+                : 'Depois de criar, convide outros artistas e produtor/empresárioes/empresários para participar.'}
             </p>
           </>
         ) : (
           <p className="muted">
-            Como produtor, você participa de projetos de banda e de equipes de casa de show:
+            Como produtor/empresário, você participa de projetos de banda e de equipes de casa de show:
             peça para entrar num projeto abaixo ou aceite um convite.
           </p>
         )}

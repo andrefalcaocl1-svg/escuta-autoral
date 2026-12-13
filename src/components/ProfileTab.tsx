@@ -112,7 +112,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   return (
     <>
     <div className="card">
-      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : accountType === 'producer' ? '🎛️ Produtor' : '🎤 Artista'}</h2>
+      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : accountType === 'producer' ? '🎛️ Produtor/empresário' : '🎤 Artista'}</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
@@ -139,7 +139,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <div className="row">
           <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎤 Artista / músico</button>
           <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎧 Contratante / casa de show</button>
-          <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>🎛️ Produtor</button>
+          <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>🎛️ Produtor/empresário</button>
         </div>
         <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome ou nome artístico'}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -150,7 +150,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         {accountType === 'contractor' && (
           <>
             <label>Tipo de espaço</label>
-            <input value={venueType} onChange={(e) => setVenueType(e.target.value)} placeholder="Ex.: casa de show, bar, produtora, festival" />
+            <input value={venueType} onChange={(e) => setVenueType(e.target.value)} placeholder="Ex.: casa de show, bar, produtor/empresárioa, festival" />
             <label>Bairro</label>
             <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Ex.: Botafogo" />
             <label>Capacidade (pessoas)</label>
@@ -183,7 +183,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           <>
             <label>Estilos com que você trabalha</label>
             <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, rock, samba" />
-            <p className="muted">Como produtor, você participa de projetos de banda e de equipes de casa na aba Projetos — peça para entrar ou aceite um convite.</p>
+            <p className="muted">Como produtor/empresário, você participa de projetos de banda e de equipes de casa na aba Projetos — peça para entrar ou aceite um convite.</p>
           </>
         )}
         <label>WhatsApp para contato</label>

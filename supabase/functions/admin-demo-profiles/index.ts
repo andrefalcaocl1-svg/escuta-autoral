@@ -128,7 +128,7 @@ function publicDemoProfile(row: DemoProfileRow, galleryCount = 0, notificationsC
     avatar_url: row.avatar_url,
     created_at: row.created_at,
     gallery_count: galleryCount,
-    account_type: row.account_type === 'contractor' ? 'contractor' : 'artist',
+    account_type: row.account_type === 'contractor' || row.account_type === 'producer' ? row.account_type : 'artist',
     notifications_count: notificationsCount,
   }
 }
@@ -270,7 +270,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'create') {
       const displayName = typeof body.display_name === 'string' ? body.display_name.trim().replace(/\s+/g, ' ') : ''
       const bio = typeof body.bio === 'string' ? body.bio.trim() : ''
-      const accountType = body.account_type === 'contractor' ? 'contractor' : 'artist'
+      const accountType = body.account_type === 'contractor' || body.account_type === 'producer' ? body.account_type : 'artist'
       if (displayName.length < 2 || displayName.length > 60) {
         throw new HttpError(400, 'Digite o nome do perfil demo (de 2 a 60 letras).')
       }

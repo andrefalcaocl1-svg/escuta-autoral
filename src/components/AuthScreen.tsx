@@ -58,7 +58,7 @@ export default function AuthScreen() {
       <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
       <p className="muted">
         Onde músicos independentes encontram quem contrata: monte seu álbum com player,
-        mostre seu trabalho e candidate-se às chamadas de show das casas, bares e produtores.
+        mostre seu trabalho e candidate-se às chamadas de show das casas, bares e produtor/empresárioes/empresários.
         Contratante? Poste sua vaga, ouça os artistas e convide quem combina com seu espaço.
       </p>
       <div className="card">
@@ -77,14 +77,14 @@ export default function AuthScreen() {
                   🎧 Contratante / casa de show
                 </button>
                 <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>
-                  🎛️ Produtor
+                  🎛️ Produtor/empresário
                 </button>
               </div>
               <p className="muted">
                 {accountType === 'artist'
                   ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata.'
                   : accountType === 'producer'
-                    ? 'Produtor artístico ou de evento: participe de projetos de banda e de equipes de casa de show, postando e administrando junto com eles.'
+                    ? 'Produtor/empresário artístico ou de evento: participe de projetos de banda e de equipes de casa de show, postando e administrando junto com eles.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
               <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Seu nome ou nome artístico'}</label>

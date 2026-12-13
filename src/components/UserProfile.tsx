@@ -151,7 +151,7 @@ export default function UserProfile({
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
                 <p style={{ margin: '4px 0 0' }}>
                   <span className="badge ok">
-                    {profile.account_type === 'contractor' ? '🎧 Contratante' : profile.account_type === 'producer' ? '🎛️ Produtor' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
+                    {profile.account_type === 'contractor' ? '🎧 Contratante' : profile.account_type === 'producer' ? '🎛️ Produtor/empresário' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
                   </span>
                   {profile.venue_type && <span className="muted"> {profile.venue_type}</span>}
                 </p>

@@ -230,7 +230,7 @@ export default function Moderation() {
       {info && <div className="notice">{info}</div>}
 
       <h2>Contratantes e selo de verificado ✓</h2>
-      <p className="muted">Confirme que a casa/produtora é real para dar segurança aos músicos. O selo aparece no perfil do contratante.</p>
+      <p className="muted">Confirme que a casa/produtor/empresárioa é real para dar segurança aos músicos. O selo aparece no perfil do contratante.</p>
       {contractors.length === 0 ? (
         <p className="muted">Nenhum contratante cadastrado ainda.</p>
       ) : contractors.map((c) => (

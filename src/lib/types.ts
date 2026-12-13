@@ -17,7 +17,7 @@ export interface Profile {
   bio: string
   /** Cidade do artista (ex.: Rio de Janeiro, RJ). */
   city?: string
-  /** 'artist' = músico; 'contractor' = contratante/produtor/casa de show. */
+  /** 'artist' = músico; 'contractor' = contratante/produtor/empresário/casa de show. */
   account_type?: 'artist' | 'contractor' | 'producer'
   venue_type?: string
   neighborhood?: string
