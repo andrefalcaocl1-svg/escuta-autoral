@@ -7,5 +7,5 @@
   <circle cx="1180" cy="350" r="72" fill="#f0b429"/><circle cx="1180" cy="350" r="18" fill="#0f0f14"/>
   <g fill="#f0b429"><rect x="150" y="300" width="28" height="100" rx="14"/><rect x="215" y="255" width="28" height="190" rx="14"/><rect x="280" y="205" width="28" height="290" rx="14"/><rect x="345" y="265" width="28" height="170" rx="14"/><rect x="410" y="320" width="28" height="60" rx="14"/><rect x="475" y="240" width="28" height="220" rx="14"/><rect x="540" y="290" width="28" height="120" rx="14"/></g>
   <text x="145" y="565" font-family="Arial, sans-serif" font-size="92" font-weight="800" fill="#f2f2f5">Escuta <tspan fill="#f0b429">Autoral</tspan></text>
-  <text x="150" y="625" font-family="Arial, sans-serif" font-size="38" fill="#d6d6de">A rede dos músicos independentes</text>
+  <text x="150" y="625" font-family="Arial, sans-serif" font-size="38" fill="#d6d6de">Onde músicos encontram quem contrata</text>
 </svg>

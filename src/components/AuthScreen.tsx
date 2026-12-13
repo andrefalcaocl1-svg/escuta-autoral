@@ -51,9 +51,9 @@ export default function AuthScreen() {
     <div className="container" style={{ maxWidth: 520 }}>
       <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
       <p className="muted">
-        A rede dos músicos independentes: crie seu álbum, suba suas músicas e ouça o trabalho
-        de outros artistas no player. Feed, comunidades, amigos e conversas — e notícias e
-        eventos da cena independente toda semana.
+        Onde músicos independentes encontram quem contrata: monte seu álbum com player,
+        mostre seu trabalho e candidate-se às chamadas de show das casas, bares e produtores.
+        Contratante? Poste sua vaga, ouça os artistas e convide quem combina com seu espaço.
       </p>
       <div className="card">
         <h2>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h2>
