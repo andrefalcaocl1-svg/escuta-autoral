@@ -19,6 +19,30 @@ interface ShowCall {
   contractor?: { display_name: string; avatar_url: string | null } | null
 }
 
+interface Invite {
+  id: string
+  contractor_id: string
+  artist_id: string
+  show_date: string
+  show_time: string
+  fee: string
+  message: string
+  status: 'pending' | 'accepted' | 'rejected'
+  created_at: string
+  updated_at: string
+  other?: { display_name: string; avatar_url: string | null; city?: string } | null
+}
+
+interface ArtistResult {
+  id: string
+  display_name: string
+  avatar_url: string | null
+  city?: string
+  styles?: string
+  format?: string
+  available_for_shows?: boolean
+}
+
 interface Application {
   id: string
   call_id: string
@@ -46,6 +70,11 @@ export default function ShowCalls({
 }) {
   const [calls, setCalls] = useState<ShowCall[]>([])
   const [applications, setApplications] = useState<Application[]>([])
+  const [invites, setInvites] = useState<Invite[]>([])
+  const [artists, setArtists] = useState<ArtistResult[]>([])
+  const [searchCity, setSearchCity] = useState('')
+  const [searchStyle, setSearchStyle] = useState('')
+  const [onlyAvailable, setOnlyAvailable] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -58,9 +87,13 @@ export default function ShowCalls({
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const [callsRes, appsRes] = await Promise.all([
+    const [callsRes, appsRes, invitesRes, artistsRes] = await Promise.all([
       supabase.from('show_calls').select('*').order('show_date', { ascending: true }),
       supabase.from('show_applications').select('*').order('created_at', { ascending: false }),
+      supabase.from('show_invites').select('*').order('created_at', { ascending: false }),
+      supabase.from('profiles')
+        .select('id, display_name, avatar_url, city, styles, format, available_for_shows')
+        .eq('account_type', 'artist').neq('id', userId).limit(200),
     ])
     if (callsRes.error) {
       setError('As chamadas ainda não estão ativas no banco. Avise o administrador.')
@@ -69,9 +102,12 @@ export default function ShowCalls({
     }
     const rawCalls = (callsRes.data as ShowCall[]) ?? []
     const rawApps = (appsRes.data as Application[]) ?? []
+    const rawInvites = (invitesRes.data as Invite[]) ?? []
+    setArtists((artistsRes.data as ArtistResult[]) ?? [])
     const ids = [...new Set([
       ...rawCalls.map((c) => c.contractor_id),
       ...rawApps.map((a) => a.artist_id),
+      ...rawInvites.map((i) => (i.contractor_id === userId ? i.artist_id : i.contractor_id)),
     ])]
     const { data: profs } = ids.length
       ? await supabase.from('profiles').select('id, display_name, avatar_url, city').in('id', ids)
@@ -80,8 +116,12 @@ export default function ShowCalls({
       .map((p) => [p.id, p]))
     setCalls(rawCalls.map((c) => ({ ...c, contractor: byId.get(c.contractor_id) ?? null })))
     setApplications(rawApps.map((a) => ({ ...a, artist: byId.get(a.artist_id) ?? null })))
+    setInvites(rawInvites.map((i) => ({
+      ...i,
+      other: byId.get(i.contractor_id === userId ? i.artist_id : i.contractor_id) ?? null,
+    })))
     setLoading(false)
-  }, [])
+  }, [userId])
 
   useEffect(() => { void load() }, [load])
 
@@ -132,6 +172,15 @@ export default function ShowCalls({
     if (!supabase) return
     setBusy(app.id)
     await supabase.from('show_applications').update({ status, updated_at: new Date().toISOString() }).eq('id', app.id)
+    setBusy('')
+    await load()
+  }
+
+  async function decideInvite(invite: Invite, status: 'accepted' | 'rejected') {
+    if (!supabase) return
+    setBusy(invite.id)
+    await supabase.from('show_invites')
+      .update({ status, updated_at: new Date().toISOString() }).eq('id', invite.id)
     setBusy('')
     await load()
   }
@@ -214,6 +263,67 @@ export default function ShowCalls({
             {busy === 'create' ? 'Publicando...' : 'Publicar chamada'}
           </button>
         </form>
+      )}
+
+      {invites.length > 0 && (
+        <>
+          <h3>{accountType === 'contractor' ? 'Convites que enviei' : 'Convites para tocar'}</h3>
+          {invites.map((invite) => (
+            <div className="card" key={invite.id}>
+              <UserChip userId={invite.contractor_id === userId ? invite.artist_id : invite.contractor_id}
+                name={invite.other?.display_name ?? 'Usuário'} avatarUrl={invite.other?.avatar_url}
+                onViewProfile={onViewProfile} />
+              <span className="badge ok" style={{ marginLeft: 8 }}>{statusLabel[invite.status]}</span>
+              <div className="muted">
+                📅 {fmtDate(invite.show_date)}{invite.show_time ? ` · ${invite.show_time}` : ''}
+                {invite.fee ? ` · 💰 ${invite.fee}` : ''}
+              </div>
+              {invite.message && <p style={{ whiteSpace: 'pre-wrap' }}>“{invite.message}”</p>}
+              {accountType === 'artist' && invite.status === 'pending' && (
+                <div className="row">
+                  <button type="button" disabled={busy === invite.id} onClick={() => void decideInvite(invite, 'accepted')}>✅ Aceitar convite</button>
+                  <button type="button" className="danger" disabled={busy === invite.id} onClick={() => void decideInvite(invite, 'rejected')}>Recusar</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+
+      {accountType === 'contractor' && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>🔎 Buscar músicos</h3>
+          <div className="row">
+            <input value={searchCity} onChange={(e) => setSearchCity(e.target.value)} placeholder="Cidade (ex.: Rio)" style={{ flex: 1 }} />
+            <input value={searchStyle} onChange={(e) => setSearchStyle(e.target.value)} placeholder="Estilo (ex.: MPB)" style={{ flex: 1 }} />
+          </div>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} style={{ width: 'auto' }} />
+            Só quem está disponível para shows
+          </label>
+          {artists
+            .filter((a) => !onlyAvailable || a.available_for_shows)
+            .filter((a) => !searchCity.trim() || (a.city ?? '').toLowerCase().includes(searchCity.trim().toLowerCase()))
+            .filter((a) => !searchStyle.trim() || (a.styles ?? '').toLowerCase().includes(searchStyle.trim().toLowerCase()))
+            .map((artist) => (
+              <div key={artist.id} className="row" style={{ justifyContent: 'space-between', marginTop: 10, flexWrap: 'wrap' }}>
+                <div>
+                  <UserChip userId={artist.id} name={artist.display_name} avatarUrl={artist.avatar_url} onViewProfile={onViewProfile} />
+                  <div className="muted">
+                    {artist.city ? `📍 ${artist.city}` : ''}{artist.styles ? ` · 🎶 ${artist.styles}` : ''}
+                    {artist.format ? ` · 🎤 ${artist.format}` : ''}
+                    {artist.available_for_shows ? ' · 🟢 disponível' : ''}
+                  </div>
+                </div>
+                <button type="button" className="secondary" onClick={() => onViewProfile(artist.id)}>
+                  Ver perfil e convidar
+                </button>
+              </div>
+            ))}
+          {artists.filter((a) => !onlyAvailable || a.available_for_shows).length === 0 && (
+            <p className="muted">Nenhum músico disponível ainda com esse filtro.</p>
+          )}
+        </div>
       )}
 
       {loading && <p className="muted">Carregando chamadas...</p>}

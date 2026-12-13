@@ -43,6 +43,9 @@ export default function UserProfile({
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [relation, setRelation] = useState<Relation>({ friendship: null, blockedByMe: false })
   const [busy, setBusy] = useState(false)
+  const [viewerType, setViewerType] = useState<'artist' | 'contractor'>('artist')
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [invite, setInvite] = useState({ show_date: '', show_time: '', fee: '', message: '' })
 
   const isOwn = profileId === userId
 
@@ -50,6 +53,8 @@ export default function UserProfile({
     if (!supabase) return
     const { data: prof } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', profileId).single()
     if (prof) setProfile(prof as Profile)
+    const { data: me } = await supabase.from('profiles').select('account_type').eq('id', userId).single()
+    if (me) setViewerType((me as { account_type?: string }).account_type === 'contractor' ? 'contractor' : 'artist')
     const { data, error: rpcError } = await supabase.rpc('discover_galleries')
     if (rpcError) setError(rpcError.message)
     setItems(((data as DiscoverGallery[]) ?? []).filter((g) => g.owner_id === profileId))
@@ -149,7 +154,9 @@ export default function UserProfile({
                   </p>
                 )}
                 {profile.capacity ? <p className="muted" style={{ margin: '4px 0 0' }}>👥 Capacidade: {profile.capacity} pessoas</p> : null}
-                {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 Procura: {profile.styles}</p>}
+                {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 {profile.account_type === 'contractor' ? 'Procura' : 'Toca'}: {profile.styles}</p>}
+                {profile.format && <p className="muted" style={{ margin: '4px 0 0' }}>🎤 Formato: {profile.format}</p>}
+                {profile.available_for_shows && <p style={{ margin: '4px 0 0' }}><span className="badge ok">🟢 Disponível para shows</span></p>}
                 {(profile.whatsapp || profile.instagram || profile.contact_email) && (
                   <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
                     {profile.whatsapp && (
@@ -170,6 +177,37 @@ export default function UserProfile({
                   </div>
                 )}
                 {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
+                {!isOwn && viewerType === 'contractor' && profile.account_type !== 'contractor' && (
+                  <div style={{ marginTop: 12 }}>
+                    {!inviteOpen ? (
+                      <button type="button" onClick={() => setInviteOpen(true)}>📣 Convidar para um show</button>
+                    ) : (
+                      <form onSubmit={(e) => { e.preventDefault(); void (async () => {
+                        if (!supabase) return
+                        const { error } = await supabase.from('show_invites').insert({
+                          contractor_id: userId, artist_id: profile.id,
+                          show_date: invite.show_date, show_time: invite.show_time,
+                          fee: invite.fee.trim(), message: invite.message.trim(),
+                        })
+                        if (error) setError(error.message)
+                        else { setInfo(`Convite enviado para ${profile.display_name}! Ele vai ser avisado nas notificações.`); setInviteOpen(false) }
+                      })() }}>
+                        <label>Data do show</label>
+                        <input type="date" required value={invite.show_date} onChange={(e) => setInvite({ ...invite, show_date: e.target.value })} />
+                        <label>Horário</label>
+                        <input value={invite.show_time} onChange={(e) => setInvite({ ...invite, show_time: e.target.value })} placeholder="Ex.: 20h às 23h" />
+                        <label>Cachê</label>
+                        <input value={invite.fee} onChange={(e) => setInvite({ ...invite, fee: e.target.value })} placeholder="Ex.: R$ 800 + consumação" />
+                        <label>Mensagem</label>
+                        <textarea rows={3} value={invite.message} onChange={(e) => setInvite({ ...invite, message: e.target.value })} placeholder="Conte do show, do espaço, passagem de som..." />
+                        <div className="row">
+                          <button type="submit">Enviar convite</button>
+                          <button type="button" className="secondary" onClick={() => setInviteOpen(false)}>Cancelar</button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             {!isOwn && (

@@ -16,6 +16,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   const [whatsapp, setWhatsapp] = useState(profile.whatsapp ?? '')
   const [instagram, setInstagram] = useState(profile.instagram ?? '')
   const [contactEmail, setContactEmail] = useState(profile.contact_email ?? '')
+  const [available, setAvailable] = useState(Boolean(profile.available_for_shows))
+  const [format, setFormat] = useState(profile.format ?? '')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -42,6 +44,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           whatsapp: whatsapp.trim(),
           instagram: instagram.trim().replace(/^@/, ''),
           contact_email: contactEmail.trim(),
+          available_for_shows: available,
+          format: format.trim(),
           updated_at: new Date().toISOString(),
         })
         .eq('id', profile.id)
@@ -148,6 +152,18 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
             <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="Ex.: 200" />
             <label>Estilos que você procura</label>
             <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB, samba, rock autoral" />
+          </>
+        )}
+        {accountType === 'artist' && (
+          <>
+            <label>Estilos que você toca</label>
+            <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, samba" />
+            <label>Formato</label>
+            <input value={format} onChange={(e) => setFormat(e.target.value)} placeholder="Ex.: solo voz e violão, duo, banda" />
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} style={{ width: 'auto' }} />
+              Disponível para shows (apareço na busca dos contratantes)
+            </label>
           </>
         )}
         <label>WhatsApp para contato</label>

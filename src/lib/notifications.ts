@@ -138,6 +138,33 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
     }
   }
 
+  // Convites diretos: convite novo avisa o músico; a resposta avisa
+  // o contratante.
+  const [{ data: invitesIn }, { data: invitesOut }] = await Promise.all([
+    client.from('show_invites').select('id, contractor_id, show_date, created_at')
+      .eq('artist_id', userId).order('created_at', { ascending: false }).limit(50),
+    client.from('show_invites').select('id, artist_id, status, updated_at')
+      .eq('contractor_id', userId).neq('status', 'pending')
+      .order('updated_at', { ascending: false }).limit(50),
+  ])
+  for (const invite of ((invitesIn as { id: string; contractor_id: string; show_date: string; created_at: string }[]) ?? [])) {
+    nameIds.add(invite.contractor_id)
+    const when = new Date(`${invite.show_date}T12:00:00`).toLocaleDateString('pt-BR')
+    items.push({ id: `invite-in-${invite.id}`, icon: '📣', tab: 'calls', at: invite.created_at, text: `{${invite.contractor_id}} convidou você para tocar em ${when}` })
+  }
+  for (const invite of ((invitesOut as { id: string; artist_id: string; status: string; updated_at: string }[]) ?? [])) {
+    nameIds.add(invite.artist_id)
+    items.push({
+      id: `invite-out-${invite.id}-${invite.status}`,
+      icon: invite.status === 'accepted' ? '✅' : '📣',
+      tab: 'calls',
+      at: invite.updated_at,
+      text: invite.status === 'accepted'
+        ? `{${invite.artist_id}} aceitou seu convite para tocar. Bom show!`
+        : `{${invite.artist_id}} recusou seu convite para tocar`,
+    })
+  }
+
   const { data: profiles } = nameIds.size
     ? await client.from('profiles').select('id, display_name').in('id', [...nameIds])
     : { data: [] }
