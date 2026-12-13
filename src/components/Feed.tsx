@@ -99,7 +99,9 @@ export default function Feed({
       })),
       ...announcements.map((announcement) => ({
         type: 'announcement' as const,
-        at: new Date(announcement.created_at).getTime(),
+        // Anúncio com data no futuro não pode passar na frente dos
+        // posts novos: no máximo, ele vale como "agora".
+        at: Math.min(new Date(announcement.created_at).getTime(), Date.now()),
         announcement,
       })),
     ].sort((a, b) => b.at - a.at)
