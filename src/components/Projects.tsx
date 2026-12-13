@@ -58,6 +58,7 @@ export default function Projects({
   const [albums, setAlbums] = useState<Gallery[]>([])
   const [tracksByAlbum, setTracksByAlbum] = useState<Record<string, Photo[]>>({})
   const [albumTitle, setAlbumTitle] = useState('')
+  const [ownerNames, setOwnerNames] = useState<Record<string, string>>({})
   const [postText, setPostText] = useState('')
 
   const load = useCallback(async () => {
@@ -73,12 +74,14 @@ export default function Projects({
     }
     setProjects((projRes.data as Project[]) ?? [])
     const mems = (memRes.data as Member[]) ?? []
-    const ids = [...new Set(mems.map((m) => m.user_id))]
+    const ids = [...new Set([...mems.map((m) => m.user_id),
+      ...((projRes.data as Project[]) ?? []).map((p) => p.owner_id)])]
     const { data: profiles } = ids.length
       ? await supabase.from('profiles').select('id, display_name, account_type').in('id', ids)
       : { data: [] }
     const byId = new Map(((profiles as { id: string; display_name: string; account_type: string }[]) ?? [])
       .map((p) => [p.id, p]))
+    setOwnerNames(Object.fromEntries([...byId.values()].map((p) => [p.id, p.display_name])))
     setMembers(mems.map((m) => ({
       ...m,
       name: byId.get(m.user_id)?.display_name ?? 'Alguém',
@@ -248,7 +251,8 @@ export default function Projects({
           <ul>
             <li>
               <button type="button" className="secondary" onClick={() => onViewProfile(open.owner_id)}>
-                Administrador (quem criou)
+                {ownerNames[open.owner_id] ?? 'Administrador'}{' '}
+                <span className="muted">· administrador (quem criou)</span>
               </button>
             </li>
             {accepted.map((m) => (
