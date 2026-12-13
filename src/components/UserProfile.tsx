@@ -4,6 +4,7 @@ import { formatSupabaseError } from '../lib/errors'
 import { PROFILE_PUBLIC_COLUMNS, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
+import { AlbumCoverImage } from './AlbumCover'
 import ReportButton from './ReportButton'
 import {
   blockUser,
@@ -104,7 +105,7 @@ export default function UserProfile({
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
           <ReportButton galleryId={openGallery.id} galleryTitle={openGallery.title} ownerId={openGallery.owner_id} userId={userId} />
         </div>
-        <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} />
+        <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} coverPath={openGallery.cover_path} />
       </div>
     )
   }
@@ -221,7 +222,10 @@ export default function UserProfile({
               ) : (
                 items.map((item) => (
                   <div key={item.gallery_id} className="card">
-                    <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
+                    <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+                      <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
+                      <strong>{item.title}</strong>
+                    </div> <span className="badge ok">🌐 Público</span>
                     {item.description && <p className="muted">{item.description}</p>}
                     <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
                       <button onClick={() => void openAlbum(item)}>🎧 Ouvir álbum</button>

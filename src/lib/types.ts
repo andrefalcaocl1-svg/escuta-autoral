@@ -49,6 +49,8 @@ export interface Gallery {
   title: string
   description: string
   is_private: boolean
+  /** Caminho da imagem da capa no Storage (null = sem capa). */
+  cover_path?: string | null
   /** null = álbum pessoal; com valor = álbum dentro de uma comunidade. */
   community_id: string | null
   created_at: string
@@ -114,6 +116,7 @@ export interface DiscoverGallery {
   /** null = álbum pessoal; com valor = álbum dentro de uma comunidade. */
   community_id: string | null
   community_name: string | null
+  cover_path?: string | null
 }
 
 export interface Share {
@@ -148,6 +151,7 @@ export interface SharedPhotoRow {
   media_type: 'audio' | 'photo' | 'video' | null
   duration_seconds: number | null
   photo_created_at: string | null
+  cover_path?: string | null
 }
 
 /** Motivos de denúncia de uma galeria (ou de uma foto/vídeo dela). */

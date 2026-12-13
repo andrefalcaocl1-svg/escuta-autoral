@@ -37,6 +37,8 @@ create table if not exists public.galleries (
   title text not null,
   description text not null default '',
   is_private boolean not null default false,
+  -- Capa do álbum: caminho da imagem no bucket album-tracks.
+  cover_path text,
   created_at timestamptz not null default now()
 );
 
@@ -829,7 +831,8 @@ returns table (
   owner_bio text,
   created_at timestamptz,
   community_id uuid,
-  community_name text
+  community_name text,
+  cover_path text
 )
 language sql
 security definer
@@ -841,7 +844,8 @@ as $$
     p.avatar_url, p.bio,
     g.created_at,
     g.community_id,
-    c.name
+    c.name,
+    g.cover_path
   from public.galleries g
   join public.profiles p on p.id = g.owner_id
   left join public.communities c on c.id = g.community_id
@@ -853,7 +857,8 @@ $$;
 revoke all on function public.discover_galleries() from public;
 grant execute on function public.discover_galleries() to authenticated;
 
-create or replace function public.get_shared_gallery(p_token text, p_password_hash text default null)
+drop function if exists public.get_shared_gallery(text, text);
+create function public.get_shared_gallery(p_token text, p_password_hash text default null)
 returns table (
   gallery_id uuid,
   title text,
@@ -863,7 +868,8 @@ returns table (
   caption text,
   media_type text,
   duration_seconds integer,
-  photo_created_at timestamptz
+  photo_created_at timestamptz,
+  cover_path text
 )
 language sql
 security definer
@@ -872,7 +878,7 @@ as $$
   select
     g.id, g.title, g.description,
     coalesce(nullif(p.display_name, ''), 'Usuário'),
-    ph.storage_path, ph.caption, ph.media_type, ph.duration_seconds, ph.created_at
+    ph.storage_path, ph.caption, ph.media_type, ph.duration_seconds, ph.created_at, g.cover_path
   from public.shares s
   join public.galleries g on g.id = s.gallery_id
   join public.profiles p on p.id = g.owner_id
@@ -1745,3 +1751,10 @@ create policy "album_likes_insert_own" on public.album_likes
 drop policy if exists "album_likes_delete_own" on public.album_likes;
 create policy "album_likes_delete_own" on public.album_likes
   for delete to authenticated using (user_id = auth.uid());
+
+
+-- ============================================================
+-- Escuta Autoral — Capa do álbum
+-- (para bancos que já rodaram o schema antes da capa)
+-- ============================================================
+alter table public.galleries add column if not exists cover_path text;

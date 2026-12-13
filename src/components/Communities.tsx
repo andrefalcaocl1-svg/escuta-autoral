@@ -3,6 +3,7 @@ import { resolveImageUrl, supabase } from '../lib/supabase'
 import { PROFILE_PUBLIC_COLUMNS, type Community, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
+import AlbumCoverUpload, { AlbumCoverImage } from './AlbumCover'
 import PhotoUpload from './PhotoUpload'
 import ReportButton from './ReportButton'
 
@@ -96,6 +97,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
       created_at: g.created_at,
       community_id: g.community_id,
       community_name: selected?.name ?? null,
+      cover_path: g.cover_path ?? null,
     }))
     setItems([...mineAsDiscover, ...fromOthers])
   }
@@ -213,7 +215,10 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
         <h2>{openGallery.title}</h2>
         <p className="muted">{openGallery.description}</p>
         {openGallery.owner_id === userId && (
-          <PhotoUpload gallery={openGallery} onUploaded={() => openAlbum({ gallery_id: openGallery.id } as DiscoverGallery)} />
+          <>
+            <AlbumCoverUpload gallery={openGallery} onChanged={(cover_path) => setOpenGallery({ ...openGallery, cover_path })} />
+            <PhotoUpload gallery={openGallery} onUploaded={() => openAlbum({ gallery_id: openGallery.id } as DiscoverGallery)} />
+          </>
         )}
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
@@ -228,6 +233,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
           albumTitle={openGallery.title}
           ownerId={openGallery.owner_id}
           onDeleteTrack={openGallery.owner_id === userId ? deletePhoto : undefined}
+          coverPath={openGallery.cover_path}
         />
       </div>
     )
@@ -318,11 +324,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
                 onClick={() => onViewProfile?.(item.owner_id)}
                 title={onViewProfile ? 'Ver perfil' : undefined}
               >
-                {item.owner_avatar_url ? (
-                  <img className="avatar-sm" src={resolveImageUrl('avatars', item.owner_avatar_url) ?? ''} alt={item.owner_name} />
-                ) : (
-                  <div className="avatar-sm" />
-                )}
+                <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
                 <div>
                   <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
                   <div className="muted">de {item.owner_name}{item.owner_bio ? ` — ${item.owner_bio}` : ''}</div>

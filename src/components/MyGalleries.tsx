@@ -4,6 +4,7 @@ import type { Gallery, Photo, Share } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import PhotoUpload from './PhotoUpload'
+import AlbumCoverUpload, { AlbumCoverImage } from './AlbumCover'
 
 function ShareManager({ gallery }: { gallery: Gallery }) {
   const [shares, setShares] = useState<Share[]>([])
@@ -79,7 +80,8 @@ function ShareManager({ gallery }: { gallery: Gallery }) {
   )
 }
 
-function GalleryDetail({ gallery, userId, onBack }: { gallery: Gallery; userId: string; onBack: () => void }) {
+function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: Gallery; userId: string; onBack: () => void }) {
+  const [gallery, setGallery] = useState(initialGallery)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [error, setError] = useState('')
 
@@ -112,6 +114,7 @@ function GalleryDetail({ gallery, userId, onBack }: { gallery: Gallery; userId: 
       <div style={{ marginBottom: 10 }}>
         <AlbumLikeButton albumId={gallery.id} userId={userId} />
       </div>
+      <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
       <PhotoUpload gallery={gallery} onUploaded={load} />
       <AlbumPlayer
         tracks={photos}
@@ -120,6 +123,7 @@ function GalleryDetail({ gallery, userId, onBack }: { gallery: Gallery; userId: 
         albumTitle={gallery.title}
         ownerId={gallery.owner_id}
         onDeleteTrack={deletePhoto}
+        coverPath={gallery.cover_path}
       />
       <ShareManager gallery={gallery} />
     </div>
@@ -211,7 +215,8 @@ export default function MyGalleries({ userId }: { userId: string }) {
         galleries.map((g) => (
           <div key={g.id} className="card">
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <div>
+              <AlbumCoverImage coverPath={g.cover_path} title={g.title} size={72} />
+              <div style={{ flex: 1 }}>
                 <strong>{g.title}</strong> <span className="badge ok">🌐 Público</span>
                 {g.community_id && communityNames[g.community_id] && (
                   <span className="badge" style={{ marginLeft: 6 }}>Comunidade: {communityNames[g.community_id]}</span>

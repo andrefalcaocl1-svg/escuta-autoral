@@ -86,6 +86,7 @@ nav.tabs button.active { background: var(--accent2); border-color: var(--accent2
 /* Player do álbum (Escuta Autoral): toca todas as faixas em sequência. */
 .album-player { border-color: var(--accent2); }
 .album-player-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.album-cover-img { flex: 0 0 auto; border-radius: 14px; object-fit: cover; border: 1px solid var(--border); display: block; }
 .album-cover { width: 64px; height: 64px; flex: 0 0 auto; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(135deg, var(--accent2), #451a03); border: 1px solid var(--border); }
 .album-player-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
 .album-play { font-size: 16px; font-weight: 700; padding: 12px 22px; }

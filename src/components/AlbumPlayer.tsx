@@ -3,6 +3,7 @@ import { formatDuration, resolveImageUrl } from '../lib/supabase'
 import type { Photo } from '../lib/types'
 import PhotoReactions from './PhotoReactions'
 import ReportButton from './ReportButton'
+import { AlbumCoverImage } from './AlbumCover'
 
 /**
  * Player do álbum: toca todas as faixas em sequência.
@@ -22,6 +23,7 @@ export default function AlbumPlayer({
   onDeleteTrack,
   onRemoveTrack,
   removeLabel = 'Excluir',
+  coverPath,
 }: {
   tracks: Photo[]
   /** Logado: mostra o coração de curtida em cada faixa. */
@@ -34,6 +36,8 @@ export default function AlbumPlayer({
   /** Moderação: botão de remover em cada faixa. */
   onRemoveTrack?: (track: Photo) => void | Promise<void>
   removeLabel?: string
+  /** Capa do álbum (caminho no Storage). */
+  coverPath?: string | null
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [index, setIndex] = useState(0)
@@ -116,7 +120,7 @@ export default function AlbumPlayer({
   return (
     <div className="card album-player">
       <div className="album-player-head">
-        <div className="album-cover" aria-hidden="true">🎧</div>
+        <AlbumCoverImage coverPath={coverPath} title={albumTitle} size={64} />
         <div>
           <strong>{albumTitle || 'Álbum'}</strong>
           <div className="muted">

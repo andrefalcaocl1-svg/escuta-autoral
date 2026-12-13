@@ -3,6 +3,7 @@ import { resolveImageUrl, supabase } from '../lib/supabase'
 import type { DiscoverGallery, Gallery, Photo } from '../lib/types'
 import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
+import { AlbumCoverImage } from './AlbumCover'
 import ReportButton from './ReportButton'
 
 export default function Discover({ userId, onViewProfile }: { userId: string; onViewProfile?: (ownerId: string) => void }) {
@@ -38,7 +39,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
           <ReportButton galleryId={openGallery.id} galleryTitle={openGallery.title} ownerId={openGallery.owner_id} userId={userId} />
         </div>
-        <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} />
+        <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} coverPath={openGallery.cover_path} />
       </div>
     )
   }
@@ -60,11 +61,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
               onClick={() => onViewProfile?.(item.owner_id)}
               title={onViewProfile ? 'Ver perfil' : undefined}
             >
-              {item.owner_avatar_url ? (
-                <img className="avatar-sm" src={resolveImageUrl('avatars', item.owner_avatar_url) ?? ''} alt={item.owner_name} />
-              ) : (
-                <div className="avatar-sm" />
-              )}
+              <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
               <div>
                 <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
                 {item.community_name && <span className="badge" style={{ marginLeft: 6 }}>{item.community_name}</span>}

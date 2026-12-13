@@ -61,7 +61,7 @@ export default function SharedView({ token }: { token: string }) {
         <div>
           <h2>{rows[0].title}</h2>
           <p className="muted">{rows[0].description} · de {rows[0].owner_name}</p>
-          <AlbumPlayer tracks={tracks} albumTitle={rows[0].title} />
+          <AlbumPlayer tracks={tracks} albumTitle={rows[0].title} coverPath={rows[0].cover_path} />
           <p className="muted">
             Gostou? <a href="/">Crie sua conta grátis na Escuta Autoral</a> para montar seu álbum,
             seguir outros músicos e participar das comunidades.
