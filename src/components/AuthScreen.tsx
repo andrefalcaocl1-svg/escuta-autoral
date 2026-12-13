@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 export default function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -18,7 +18,13 @@ export default function AuthScreen() {
     setLoading(true)
     try {
       if (!supabase) throw new Error('Supabase não configurado.')
-      if (mode === 'signup') {
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        })
+        if (error) throw error
+        setInfo('Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira sua caixa de entrada (e o spam).')
+      } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -56,7 +62,7 @@ export default function AuthScreen() {
         Contratante? Poste sua vaga, ouça os artistas e convide quem combina com seu espaço.
       </p>
       <div className="card">
-        <h2>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h2>
+        <h2>{mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Criar conta' : 'Esqueci minha senha'}</h2>
         {error && <div className="error">{error}</div>}
         {info && <div className="notice">{info}</div>}
         <form onSubmit={submit}>
@@ -82,10 +88,17 @@ export default function AuthScreen() {
           )}
           <label>E-mail</label>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="voce@email.com" />
-          <label>Senha</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="Mínimo 6 caracteres" />
+          {mode !== 'forgot' && (
+            <>
+              <label>Senha</label>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="Mínimo 6 caracteres" />
+            </>
+          )}
+          {mode === 'forgot' && (
+            <p className="muted">Digite o e-mail da sua conta que a gente manda um link para criar uma senha nova.</p>
+          )}
           <button type="submit" disabled={loading} style={{ width: '100%' }}>
-            {loading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar minha conta'}
+            {loading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Criar minha conta' : 'Enviar link de recuperação'}
           </button>
         </form>
         <p style={{ textAlign: 'center' }}>
@@ -93,6 +106,13 @@ export default function AuthScreen() {
             {mode === 'login' ? 'Ainda não tenho conta — criar conta' : 'Já tenho conta — entrar'}
           </button>
         </p>
+        {mode === 'login' && (
+          <p style={{ textAlign: 'center' }}>
+            <button className="secondary" onClick={() => setMode('forgot')}>
+              Esqueci minha senha
+            </button>
+          </p>
+        )}
       </div>
       <p className="muted" style={{ textAlign: 'center', fontSize: 14 }}>
         <a href="/como-funciona.html">Como funciona</a>

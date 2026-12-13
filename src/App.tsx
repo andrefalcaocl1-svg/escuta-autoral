@@ -45,6 +45,11 @@ export default function App() {
   const [adminReturn, setAdminReturn] = useState<AdminReturn | null>(() => getAdminReturn())
   const [returningToAdmin, setReturningToAdmin] = useState(false)
   const [returnError, setReturnError] = useState('')
+  const [recovering, setRecovering] = useState(
+    () => window.location.hash.includes('type=recovery'),
+  )
+  const [newPassword, setNewPassword] = useState('')
+  const [recoveryMsg, setRecoveryMsg] = useState('')
 
   function goTab(t: Tab) {
     setTab(t)
@@ -81,7 +86,10 @@ export default function App() {
       setSession(data.session)
       setLoading(false)
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
     return () => listener.subscription.unsubscribe()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -231,6 +239,31 @@ export default function App() {
   }
 
   if (loading) return <div className="container"><p>Carregando...</p></div>
+  if (recovering && session && supabase) {
+    return (
+      <div className="container" style={{ maxWidth: 520 }}>
+        <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
+        <div className="card">
+          <h2>Criar senha nova</h2>
+          {recoveryMsg && <div className="notice">{recoveryMsg}</div>}
+          <form onSubmit={(e) => { e.preventDefault(); void (async () => {
+            const { error } = await supabase!.auth.updateUser({ password: newPassword })
+            if (error) setRecoveryMsg(error.message)
+            else {
+              setRecoveryMsg('Senha trocada! Você já está dentro da sua conta.')
+              window.history.replaceState(null, '', window.location.pathname)
+              setTimeout(() => setRecovering(false), 1200)
+            }
+          })() }}>
+            <label>Nova senha</label>
+            <input type="password" required minLength={6} value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
+            <button type="submit" style={{ width: '100%' }}>Salvar senha nova</button>
+          </form>
+        </div>
+      </div>
+    )
+  }
   if (!session || !supabase) return <AuthScreen />
 
   return (
