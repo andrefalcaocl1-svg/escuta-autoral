@@ -423,7 +423,7 @@ export default function Feed({
               )}
               {(item.post.author_id === userId || isAdmin) && (
                 <button className="danger" onClick={() => void remove(item.post)}>
-                  🗑️ Apagar post
+                  Apagar
                 </button>
               )}
             </div>
