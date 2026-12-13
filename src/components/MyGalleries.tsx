@@ -83,6 +83,9 @@ function ShareManager({ gallery }: { gallery: Gallery }) {
 function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: Gallery; userId: string; onBack: () => void }) {
   const [gallery, setGallery] = useState(initialGallery)
   const [year, setYear] = useState(initialGallery.release_year ? String(initialGallery.release_year) : '')
+  const [myCommunities, setMyCommunities] = useState<{ id: string; name: string }[]>([])
+  const [communityChoice, setCommunityChoice] = useState(initialGallery.community_id ?? '')
+  const [communityInfo, setCommunityInfo] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [error, setError] = useState('')
 
@@ -91,6 +94,12 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
     const { data, error } = await supabase.from('photos').select('*').eq('gallery_id', gallery.id).order('created_at', { ascending: true })
     if (error) setError(error.message)
     setPhotos(sortTracks((data as Photo[]) ?? []))
+    const [{ data: allCommunities }, { data: memberships }] = await Promise.all([
+      supabase.from('communities').select('id, name'),
+      supabase.from('community_members').select('community_id').eq('user_id', userId),
+    ])
+    const mine = new Set(((memberships ?? []) as { community_id: string }[]).map((m) => m.community_id))
+    setMyCommunities(((allCommunities ?? []) as { id: string; name: string }[]).filter((c) => mine.has(c.id)))
   }
   useEffect(() => { void load() }, [gallery.id])
 
@@ -137,6 +146,32 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
             else setGallery({ ...gallery, release_year })
           })()}>Salvar ano</button>
         </div>
+      </div>
+      <div className="card">
+        <label>Comunidade deste álbum</label>
+        <p className="muted">Inclua o álbum numa comunidade que você participa — ele passa a aparecer lá dentro também.</p>
+        {communityInfo && <div className="notice">{communityInfo}</div>}
+        <div className="row">
+          <select value={communityChoice} onChange={(e) => setCommunityChoice(e.target.value)} style={{ flex: 1 }}>
+            <option value="">Sem comunidade</option>
+            {myCommunities.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => void (async () => {
+            if (!supabase) return
+            const community_id = communityChoice || null
+            const { error } = await supabase.from('galleries').update({ community_id }).eq('id', gallery.id)
+            if (error) setError(error.message)
+            else {
+              setGallery({ ...gallery, community_id })
+              setCommunityInfo(community_id ? 'Álbum incluído na comunidade!' : 'Álbum retirado da comunidade.')
+            }
+          })()}>Salvar comunidade</button>
+        </div>
+        {myCommunities.length === 0 && (
+          <p className="muted">Você ainda não participa de nenhuma comunidade — entre em uma na aba Comunidades.</p>
+        )}
       </div>
       <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
       <PhotoUpload gallery={gallery} onUploaded={load} />
