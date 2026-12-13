@@ -150,7 +150,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         {accountType === 'contractor' && (
           <>
             <label>Tipo de espaço</label>
-            <input value={venueType} onChange={(e) => setVenueType(e.target.value)} placeholder="Ex.: casa de show, bar, produtor/empresárioa, festival" />
+            <input value={venueType} onChange={(e) => setVenueType(e.target.value)} placeholder="Ex.: casa de show, bar, produtora, festival" />
             <label>Bairro</label>
             <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Ex.: Botafogo" />
             <label>Capacidade (pessoas)</label>

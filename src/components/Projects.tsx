@@ -281,8 +281,8 @@ export default function Projects({
           {!canJoin && !isMember && (
             <p className="muted">
               {open.kind === 'venue'
-                ? 'Na equipe da casa só entram produtor/empresárioes/empresários, junto com a casa.'
-                : 'Neste projeto entram artistas e produtor/empresárioes/empresários.'}
+                ? 'Na equipe da casa só entram produtores/empresários, junto com a casa.'
+                : 'Neste projeto entram artistas e produtores/empresários.'}
             </p>
           )}
         </section>
@@ -394,8 +394,8 @@ export default function Projects({
             <button type="button" onClick={() => void createProject()}>Criar projeto</button>
             <p className="muted">
               {accountType === 'contractor'
-                ? 'Na equipe da casa só entram produtor/empresárioes/empresários, junto com você.'
-                : 'Depois de criar, convide outros artistas e produtor/empresárioes/empresários para participar.'}
+                ? 'Na equipe da casa só entram produtores/empresários, junto com você.'
+                : 'Depois de criar, convide outros artistas e produtores/empresários para participar.'}
             </p>
           </>
         ) : (
