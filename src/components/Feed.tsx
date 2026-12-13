@@ -4,6 +4,7 @@ import { resolveImageUrl, supabase } from '../lib/supabase'
 import { formatSupabaseError } from '../lib/errors'
 import UserChip from './UserChip'
 import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
+import LinkEmbed, { canEmbed } from './LinkEmbed'
 
 interface FeedPost {
   id: string
@@ -263,7 +264,7 @@ export default function Feed({
         <input
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder="Link (opcional) — https://..."
+          placeholder="Link (opcional) — YouTube, Spotify, SoundCloud, Instagram... abre no feed"
           inputMode="url"
         />
         <label className="muted" style={{ display: 'block', marginBottom: 12 }}>
@@ -345,7 +346,8 @@ export default function Feed({
             {item.post.kind === 'youtube' && item.post.link_url && youtubeIdFromUrl(item.post.link_url) && (
               <YoutubeEmbed youtubeId={youtubeIdFromUrl(item.post.link_url)!} title={item.post.body} />
             )}
-            {item.post.kind !== 'youtube' && item.post.link_url && (
+            {item.post.kind !== 'youtube' && item.post.link_url && <LinkEmbed url={item.post.link_url} />}
+            {item.post.kind !== 'youtube' && item.post.link_url && !canEmbed(item.post.link_url) && (
               <p style={{ margin: '10px 0 0', wordBreak: 'break-all' }}>
                 <a href={item.post.link_url} target="_blank" rel="noopener noreferrer">
                   {item.post.link_url}
