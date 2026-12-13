@@ -14,6 +14,8 @@ interface FeedPost {
   image_url: string | null
   link_url: string | null
   gallery_id: string | null
+  project_id?: string | null
+  projectName?: string | null
   created_at: string
   author: { display_name: string; avatar_url: string | null } | null
 }
@@ -67,7 +69,7 @@ export default function Feed({
     const [postsRes, announcements] = await Promise.all([
       supabase
         .from('feed_posts')
-        .select('id, author_id, kind, body, image_url, link_url, gallery_id, created_at')
+        .select('id, author_id, kind, body, image_url, link_url, gallery_id, project_id, created_at')
         .order('created_at', { ascending: false })
         .limit(100),
       fetch('/feed-anuncios.json')
@@ -89,7 +91,14 @@ export default function Feed({
         (a) => [a.id, { display_name: a.display_name, avatar_url: a.avatar_url }],
       ),
     )
+    const projectIds = [...new Set(rawPosts.map((p) => p.project_id).filter(Boolean))] as string[]
+    const { data: projectRows } = projectIds.length
+      ? await supabase.from('projects').select('id, name, kind').in('id', projectIds)
+      : { data: [] }
+    const projectById = new Map(((projectRows as { id: string; name: string; kind: string }[]) ?? [])
+      .map((pr) => [pr.id, `${pr.kind === 'venue' ? '🏠' : '🎸'} ${pr.name}`]))
     const posts: FeedPost[] = rawPosts.map((p) => ({
+      projectName: p.project_id ? (projectById.get(p.project_id) ?? null) : null,
       ...p,
       author: p.author_id ? (authorById.get(p.author_id) ?? null) : null,
     }))
@@ -311,12 +320,12 @@ export default function Feed({
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <UserChip
                 userId={item.post.author_id}
-                name={item.post.author?.display_name ?? 'Usuário'}
+                name={item.post.projectName ?? item.post.author?.display_name ?? 'Usuário'}
                 avatarUrl={item.post.author?.avatar_url}
                 onViewProfile={onViewProfile}
               />
               <div>
-                <span className="muted">· {timeAgo(item.post.created_at)}</span>
+                <span className="muted">· {timeAgo(item.post.created_at)}{item.post.projectName && item.post.author ? ` · postado por ${item.post.author.display_name}` : ''}</span>
                 {item.post.kind === 'gallery' && (
                   <div className="muted">criou um álbum novo: “{item.post.body}”</div>
                 )}

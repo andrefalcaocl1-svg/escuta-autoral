@@ -8,11 +8,12 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   const [name, setName] = useState(profile.display_name)
   const [bio, setBio] = useState(profile.bio)
   const [city, setCity] = useState(profile.city ?? '')
-  const [accountType, setAccountType] = useState<'artist' | 'contractor'>(profile.account_type ?? 'artist')
+  const [accountType, setAccountType] = useState<'artist' | 'contractor' | 'producer'>(profile.account_type ?? 'artist')
   const [venueType, setVenueType] = useState(profile.venue_type ?? '')
   const [neighborhood, setNeighborhood] = useState(profile.neighborhood ?? '')
   const [capacity, setCapacity] = useState(profile.capacity ? String(profile.capacity) : '')
   const [styles, setStyles] = useState(profile.styles ?? '')
+  const [instrument, setInstrument] = useState(profile.instrument ?? '')
   const [whatsapp, setWhatsapp] = useState(profile.whatsapp ?? '')
   const [instagram, setInstagram] = useState(profile.instagram ?? '')
   const [contactEmail, setContactEmail] = useState(profile.contact_email ?? '')
@@ -42,6 +43,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
           neighborhood: neighborhood.trim(),
           capacity: capacity ? Number(capacity) : null,
           styles: styles.trim(),
+          instrument: instrument.trim(),
           whatsapp: whatsapp.trim(),
           instagram: instagram.trim().replace(/^@/, ''),
           contact_email: contactEmail.trim(),
@@ -110,7 +112,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   return (
     <>
     <div className="card">
-      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}</h2>
+      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : accountType === 'producer' ? '🎛️ Produtor' : '🎤 Artista'}</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
@@ -137,8 +139,9 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <div className="row">
           <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎤 Artista / músico</button>
           <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎧 Contratante / casa de show</button>
+          <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>🎛️ Produtor</button>
         </div>
-        <label>{accountType === 'contractor' ? 'Nome da casa, produtora ou evento' : 'Nome ou nome artístico'}</label>
+        <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome ou nome artístico'}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} required />
         <label>Descrição</label>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Ex.: MPB autoral do Rio — voz, violão e canções próprias. Shows e parcerias por DM." />
@@ -158,6 +161,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         )}
         {accountType === 'artist' && (
           <>
+            <label>O que você toca</label>
+            <input value={instrument} onChange={(e) => setInstrument(e.target.value)} placeholder="Ex.: voz e violão, bateria, baixo, guitarra, teclado" />
             <label>Estilos que você toca</label>
             <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, samba" />
             <label>Repertório</label>
@@ -172,6 +177,13 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
               <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} style={{ width: 'auto' }} />
               Disponível para shows (apareço na busca dos contratantes)
             </label>
+          </>
+        )}
+        {accountType === 'producer' && (
+          <>
+            <label>Estilos com que você trabalha</label>
+            <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, rock, samba" />
+            <p className="muted">Como produtor, você participa de projetos de banda e de equipes de casa na aba Projetos — peça para entrar ou aceite um convite.</p>
           </>
         )}
         <label>WhatsApp para contato</label>

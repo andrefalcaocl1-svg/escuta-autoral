@@ -44,7 +44,7 @@ export default function UserProfile({
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [relation, setRelation] = useState<Relation>({ friendship: null, blockedByMe: false })
   const [busy, setBusy] = useState(false)
-  const [viewerType, setViewerType] = useState<'artist' | 'contractor'>('artist')
+  const [viewerType, setViewerType] = useState<'artist' | 'contractor' | 'producer'>('artist')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invite, setInvite] = useState({ show_date: '', show_time: '', fee: '', message: '' })
   const [rating, setRating] = useState<{ avg: number; count: number } | null>(null)
@@ -56,7 +56,7 @@ export default function UserProfile({
     const { data: prof } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', profileId).single()
     if (prof) setProfile(prof as Profile)
     const { data: me } = await supabase.from('profiles').select('account_type').eq('id', userId).single()
-    if (me) setViewerType((me as { account_type?: string }).account_type === 'contractor' ? 'contractor' : 'artist')
+    if (me) setViewerType(((me as { account_type?: string }).account_type as 'artist' | 'contractor' | 'producer') ?? 'artist')
     const { data, error: rpcError } = await supabase.rpc('discover_galleries')
     if (rpcError) setError(rpcError.message)
     setItems(((data as DiscoverGallery[]) ?? []).filter((g) => g.owner_id === profileId))
@@ -149,7 +149,7 @@ export default function UserProfile({
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
                 <p style={{ margin: '4px 0 0' }}>
                   <span className="badge ok">
-                    {profile.account_type === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
+                    {profile.account_type === 'contractor' ? '🎧 Contratante' : profile.account_type === 'producer' ? '🎛️ Produtor' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
                   </span>
                   {profile.venue_type && <span className="muted"> {profile.venue_type}</span>}
                 </p>
@@ -160,6 +160,7 @@ export default function UserProfile({
                 )}
                 {profile.capacity ? <p className="muted" style={{ margin: '4px 0 0' }}>👥 Capacidade: {profile.capacity} pessoas</p> : null}
                 {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 {profile.account_type === 'contractor' ? 'Procura' : 'Toca'}: {profile.styles}</p>}
+                {profile.instrument && <p className="muted" style={{ margin: '4px 0 0' }}>🎸 Toca: {profile.instrument}</p>}
                 {profile.format && <p className="muted" style={{ margin: '4px 0 0' }}>🎤 Formato: {profile.format}</p>}
                 {profile.repertoire && (
                   <p className="muted" style={{ margin: '4px 0 0' }}>
@@ -188,7 +189,7 @@ export default function UserProfile({
                   </div>
                 )}
                 {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
-                {!isOwn && viewerType === 'contractor' && profile.account_type !== 'contractor' && (
+                {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
                   <div style={{ marginTop: 12 }}>
                     {!inviteOpen ? (
                       <button type="button" onClick={() => setInviteOpen(true)}>📣 Convidar para um show</button>

@@ -18,11 +18,13 @@ export interface Profile {
   /** Cidade do artista (ex.: Rio de Janeiro, RJ). */
   city?: string
   /** 'artist' = músico; 'contractor' = contratante/produtor/casa de show. */
-  account_type?: 'artist' | 'contractor'
+  account_type?: 'artist' | 'contractor' | 'producer'
   venue_type?: string
   neighborhood?: string
   capacity?: number | null
   styles?: string
+  /** O que o artista toca (ex.: voz e violão, bateria). */
+  instrument?: string
   whatsapp?: string
   instagram?: string
   contact_email?: string
@@ -58,7 +60,7 @@ export interface Profile {
  * normal, sem selo nem qualquer aviso.
  */
 export const PROFILE_PUBLIC_COLUMNS =
-  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, is_verified, avatar_url, created_at'
+  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, instrument, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, is_verified, avatar_url, created_at'
 
 export interface Gallery {
   id: string
@@ -72,6 +74,8 @@ export interface Gallery {
   release_year?: number | null
   /** null = álbum pessoal; com valor = álbum dentro de uma comunidade. */
   community_id: string | null
+  /** null = álbum pessoal; com valor = álbum de um projeto coletivo. */
+  project_id?: string | null
   created_at: string
 }
 
@@ -258,7 +262,7 @@ export interface DemoProfileSummary {
   avatar_url: string | null
   created_at: string
   gallery_count: number
-  account_type?: 'artist' | 'contractor'
+  account_type?: 'artist' | 'contractor' | 'producer'
   /** Pedidos/mensagens/amizades aguardando neste perfil demo (só o admin vê). */
   notifications_count?: number
 }

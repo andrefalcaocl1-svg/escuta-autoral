@@ -15,6 +15,7 @@ import Chat from './components/Chat'
 import Friends from './components/Friends'
 import Feed from './components/Feed'
 import ShowCalls from './components/ShowCalls'
+import Projects from './components/Projects'
 import Moderation from './components/Moderation'
 import DemoProfiles from './components/DemoProfiles'
 import SharedView from './components/SharedView'
@@ -23,7 +24,7 @@ import Onboarding from './components/Onboarding'
 import InstallApp from './components/InstallApp'
 import { setAppBadge } from './lib/push'
 
-type Tab = 'feed' | 'galleries' | 'discover' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
+type Tab = 'feed' | 'galleries' | 'discover' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -111,7 +112,7 @@ export default function App() {
       setViewingProfileId(null)
     }
     // Contratante não tem Meus Álbuns: se cair nessa aba, vai para o Feed.
-    if (profile?.account_type === 'contractor' && tab === 'galleries') {
+    if ((profile?.account_type === 'contractor' || profile?.account_type === 'producer') && tab === 'galleries') {
       setTab('feed')
       setViewingProfileId(null)
     }
@@ -324,10 +325,11 @@ export default function App() {
       )}
       <nav className="tabs">
         <button className={tab === 'feed' ? 'active' : ''} onClick={() => goTab('feed')}>Feed</button>
-        {profile?.account_type !== 'contractor' && (
+        {profile?.account_type === 'artist' && (
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
+        <button className={tab === 'projects' ? 'active' : ''} onClick={() => goTab('projects')}>🎸 Projetos</button>
         <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
@@ -363,7 +365,8 @@ export default function App() {
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
           {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
-          {tab === 'galleries' && profile?.account_type !== 'contractor' && <MyGalleries userId={session.user.id} />}
+          {tab === 'galleries' && profile?.account_type === 'artist' && <MyGalleries userId={session.user.id} />}
+          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}

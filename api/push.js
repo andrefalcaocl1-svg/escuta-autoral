@@ -51,6 +51,24 @@ async function notificationFor(table, type, record, oldRecord) {
       ? { userId: record.contractor_id, body: `🎉 ${who} aceitou seu convite para tocar!` }
       : { userId: record.contractor_id, body: `${who} recusou seu convite.` }
   }
+  if (table === 'project_members' && type === 'INSERT' && record.source === 'invite') {
+    const projects = await supabaseGet(`projects?id=eq.${record.project_id}&select=name`)
+    return { userId: record.user_id, body: `🎸 Você foi convidado para o projeto “${projects[0]?.name || ''}”!` }
+  }
+  if (table === 'project_members' && type === 'INSERT' && record.source === 'request') {
+    const projects = await supabaseGet(`projects?id=eq.${record.project_id}&select=name,owner_id`)
+    if (!projects[0]) return null
+    return { userId: projects[0].owner_id, body: `🙋 ${await nameOf(record.user_id)} pediu para participar do projeto “${projects[0].name}”.` }
+  }
+  if (table === 'project_messages' && type === 'INSERT') {
+    const projects = await supabaseGet(`projects?id=eq.${record.project_id}&select=name,owner_id`)
+    const members = await supabaseGet(`project_members?project_id=eq.${record.project_id}&status=eq.accepted&select=user_id`)
+    const recipients = [...new Set([projects[0]?.owner_id, ...members.map((m) => m.user_id)])]
+      .filter((id) => id && id !== record.sender_id)
+    return recipients.length
+      ? { userIds: recipients, body: `💬 ${await nameOf(record.sender_id)} no chat do projeto “${projects[0]?.name || ''}”.` }
+      : null
+  }
   return null
 }
 
@@ -65,10 +83,11 @@ export default async function handler(req, res) {
   const { table, type, record, old_record: oldRecord } = req.body || {}
   if (!table || !record) { res.status(400).end(); return }
   const note = await notificationFor(table, type, record, oldRecord)
-  if (!note?.userId) { res.status(200).json({ skipped: true }); return }
+  if (!note?.userId && !note?.userIds?.length) { res.status(200).json({ skipped: true }); return }
 
   setVapidDetails('mailto:galerianudista@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE)
-  const subs = await supabaseGet(`push_subscriptions?user_id=eq.${note.userId}&select=id,subscription`)
+  const recipients = note.userIds ?? [note.userId]
+  const subs = await supabaseGet(`push_subscriptions?user_id=in.(${recipients.join(',')})&select=id,subscription`)
   let sent = 0
   for (const sub of subs) {
     try {

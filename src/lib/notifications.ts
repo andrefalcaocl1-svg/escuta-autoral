@@ -5,7 +5,7 @@ export interface NotificationItem {
   icon: string
   text: string
   at: string
-  tab: 'friends' | 'chat' | 'feed' | 'galleries' | 'calls'
+  tab: 'friends' | 'chat' | 'feed' | 'galleries' | 'calls' | 'projects'
 }
 
 /**
@@ -163,6 +163,41 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
         ? `{${invite.artist_id}} aceitou seu convite para tocar. Bom show!`
         : `{${invite.artist_id}} recusou seu convite para tocar`,
     })
+  }
+
+  // Projetos: convite avisa o convidado; pedido avisa o dono do projeto.
+  const [{ data: myMemberships }, { data: myProjects }] = await Promise.all([
+    client.from('project_members').select('id, project_id, status, source, created_at, updated_at')
+      .eq('user_id', userId).limit(100),
+    client.from('projects').select('id, name').eq('owner_id', userId).limit(100),
+  ])
+  const memberships = (myMemberships as { id: string; project_id: string; status: string; source: string; created_at: string; updated_at: string }[]) ?? []
+  const ownedProjects = (myProjects as { id: string; name: string }[]) ?? []
+  const projectIds = [...new Set([...memberships.map((m) => m.project_id), ...ownedProjects.map((p) => p.id)])]
+  if (projectIds.length) {
+    const [{ data: projectRows }, { data: requests }] = await Promise.all([
+      client.from('projects').select('id, name').in('id', projectIds),
+      ownedProjects.length
+        ? client.from('project_members').select('id, project_id, user_id, created_at')
+            .in('project_id', ownedProjects.map((p) => p.id))
+            .eq('source', 'request').eq('status', 'pending')
+        : Promise.resolve({ data: [] }),
+    ])
+    const projectName = new Map(((projectRows as { id: string; name: string }[]) ?? []).map((p) => [p.id, p.name]))
+    for (const m of memberships) {
+      if (m.status === 'pending' && m.source === 'invite') {
+        items.push({ id: `project-invite-${m.id}`, icon: '🎸', tab: 'projects', at: m.created_at,
+          text: `Você foi convidado para participar do projeto “${projectName.get(m.project_id) ?? ''}”` })
+      } else if (m.status === 'accepted') {
+        items.push({ id: `project-member-${m.id}`, icon: '🎸', tab: 'projects', at: m.updated_at,
+          text: `Você faz parte do projeto “${projectName.get(m.project_id) ?? ''}”` })
+      }
+    }
+    for (const r of ((requests as { id: string; project_id: string; user_id: string; created_at: string }[]) ?? [])) {
+      nameIds.add(r.user_id)
+      items.push({ id: `project-request-${r.id}`, icon: '🙋', tab: 'projects', at: r.created_at,
+        text: `{${r.user_id}} pediu para participar do projeto “${projectName.get(r.project_id) ?? ''}”` })
+    }
   }
 
   const { data: profiles } = nameIds.size

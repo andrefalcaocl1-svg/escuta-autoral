@@ -6,7 +6,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
-  const [accountType, setAccountType] = useState<'artist' | 'contractor'>('artist')
+  const [accountType, setAccountType] = useState<'artist' | 'contractor' | 'producer'>('artist')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
@@ -76,14 +76,19 @@ export default function AuthScreen() {
                 <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>
                   🎧 Contratante / casa de show
                 </button>
+                <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>
+                  🎛️ Produtor
+                </button>
               </div>
               <p className="muted">
                 {accountType === 'artist'
                   ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata.'
-                  : 'Para produtores, casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
+                  : accountType === 'producer'
+                    ? 'Produtor artístico ou de evento: participe de projetos de banda e de equipes de casa de show, postando e administrando junto com eles.'
+                    : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
-              <label>{accountType === 'artist' ? 'Seu nome ou nome artístico' : 'Nome da casa, produtora ou evento'}</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder={accountType === 'artist' ? 'Ex.: Ana Silva' : 'Ex.: Audio Rebel'} />
+              <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Seu nome ou nome artístico'}</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder={accountType === 'contractor' ? 'Ex.: Audio Rebel' : 'Ex.: Ana Silva'} />
             </>
           )}
           <label>E-mail</label>

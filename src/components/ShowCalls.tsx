@@ -67,7 +67,7 @@ export default function ShowCalls({
   onViewProfile,
 }: {
   userId: string
-  accountType: 'artist' | 'contractor'
+  accountType: 'artist' | 'contractor' | 'producer'
   onViewProfile: (id: string) => void
 }) {
   const [calls, setCalls] = useState<ShowCall[]>([])
