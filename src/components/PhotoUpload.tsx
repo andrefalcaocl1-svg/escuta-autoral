@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { detectMediaType, getAudioDuration, supabase, validateAlbumFile } from '../lib/supabase'
+import { AUDIO_MAX_BYTES, detectMediaType, getAudioDuration, isAudioFile, supabase } from '../lib/supabase'
+import { convertToMp3 } from '../lib/convertAudio'
 import type { Gallery } from '../lib/types'
 
 /**
@@ -63,9 +64,9 @@ export default function PhotoUpload({
     const valid: File[] = []
     const skipped: string[] = []
     for (const file of ordered) {
-      const validationError = validateAlbumFile(file)
-      if (validationError) skipped.push(`${file.name}: ${validationError}`)
-      else valid.push(file)
+      if (!isAudioFile(file)) {
+        skipped.push(`${file.name}: formato não suportado. Envie em MP3, WAV, OGG, M4A, AAC, FLAC ou Opus.`)
+      } else valid.push(file)
     }
     if (valid.length === 0) {
       setError(skipped.join(' '))
@@ -85,7 +86,22 @@ export default function PhotoUpload({
             ? `Enviando ${done + 1} de ${valid.length}: ${file.name}`
             : 'Enviando...',
         )
-        await uploadOne(file, ordered.length === 1 ? cleanCaption : '')
+        // Acima de 50 MB (WAV de master, por exemplo): converte para
+        // MP3 aqui no navegador e sobe a versão menor automaticamente.
+        let toUpload = file
+        if (file.size > AUDIO_MAX_BYTES) {
+          setInfo(`Convertendo ${file.name} para MP3 (arquivo grande)...`)
+          toUpload = await convertToMp3(file)
+          if (toUpload.size > AUDIO_MAX_BYTES) {
+            throw new Error('mesmo convertida para MP3, a música passou de 50 MB.')
+          }
+          setInfo(
+            valid.length > 1
+              ? `Enviando ${done + 1} de ${valid.length}: ${file.name} (convertida para MP3)`
+              : 'Enviando...',
+          )
+        }
+        await uploadOne(toUpload, valid.length === 1 ? cleanCaption : '')
         done += 1
         // Atualiza a lista a cada música, para ele ver o álbum crescendo.
         await onUploaded()
@@ -129,7 +145,7 @@ export default function PhotoUpload({
       <p className="muted">
         Dá para escolher <strong>várias de uma vez</strong> — o álbum todo. Elas sobem na ordem
         dos nomes dos arquivos (01, 02, 03...) e o nome de cada música vem do nome do arquivo.
-        MP3, WAV, OGG, M4A, AAC, FLAC ou Opus, até 50 MB por música.
+        MP3, WAV, OGG, M4A, AAC, FLAC ou Opus. WAV grande (acima de 50 MB) é convertido para MP3 automaticamente no envio.
       </p>
       <label>Nome da música (só quando enviar uma de cada vez)</label>
       <input
