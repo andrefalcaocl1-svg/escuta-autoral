@@ -57,11 +57,38 @@ export default function App() {
   const [newPassword, setNewPassword] = useState('')
   const [recoveryMsg, setRecoveryMsg] = useState('')
 
+  const [actingRestored, setActingRestored] = useState(false)
   useEffect(() => {
+    if (!actingRestored) return
     // Compartilhar álbum em qualquer tela sai como o projeto em uso.
     if (actingProject) localStorage.setItem('ea-acting-project', JSON.stringify({ id: actingProject.id, name: actingProject.name }))
     else localStorage.removeItem('ea-acting-project')
-  }, [actingProject])
+  }, [actingProject, actingRestored])
+
+  // Ao atualizar a página, continua na conta do projeto em uso.
+  useEffect(() => {
+    if (!supabase || !session || actingRestored) return
+    const raw = localStorage.getItem('ea-acting-project')
+    if (!raw) { setActingRestored(true); return }
+    let projectId = ''
+    try { projectId = (JSON.parse(raw) as { id: string }).id } catch { projectId = '' }
+    if (!projectId) { setActingRestored(true); return }
+    void (async () => {
+      const { data } = await supabase.from('projects').select('*').eq('id', projectId).single()
+      if (data) {
+        const project = data as Project
+        if (project.owner_id === session.user.id) setActingProject(project)
+        else {
+          const { data: member } = await supabase.from('project_members')
+            .select('id').eq('project_id', projectId).eq('user_id', session.user.id)
+            .eq('status', 'accepted').maybeSingle()
+          if (member) setActingProject(project)
+          else localStorage.removeItem('ea-acting-project')
+        }
+      }
+      setActingRestored(true)
+    })()
+  }, [session, actingRestored])
 
   useEffect(() => {
     setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
