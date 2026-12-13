@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { installPauseOthers } from '../lib/pauseOthers'
 
 export interface ProfileVideo {
   id: string
@@ -37,6 +38,7 @@ export function youtubeIdFromUrl(url: string): string | null {
 /** Player do YouTube embutido: o vídeo abre dentro do site. */
 export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: string }) {
   const boxRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { installPauseOthers() }, [])
   return (
     <div className="youtube-embed" ref={boxRef}>
       <button
@@ -52,7 +54,8 @@ export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: 
         ⛶ Tela inteira
       </button>
       <iframe
-        src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
+        className="ea-embed"
+        src={`https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1`}
         title={title || 'Vídeo do YouTube'}
         loading="lazy"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

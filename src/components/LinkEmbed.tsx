@@ -1,9 +1,11 @@
 import { useRef, type ReactNode } from 'react'
 import { YoutubeEmbed, youtubeIdFromUrl } from './YoutubeVideos'
+import { installPauseOthers } from '../lib/pauseOthers'
 
 /** Moldura com botão de tela inteira para os players embutidos. */
 function FullscreenBox({ children }: { children: ReactNode }) {
   const boxRef = useRef<HTMLDivElement | null>(null)
+  installPauseOthers()
   return (
     <div className="embed-box" ref={boxRef}>
       <button
@@ -51,6 +53,7 @@ export default function LinkEmbed({ url }: { url: string }) {
         <FullscreenBox>
         <iframe
           title="Spotify"
+          className="ea-embed"
           src={`https://open.spotify.com/embed/${kind}/${id}`}
           width="100%"
           height={height}
@@ -69,6 +72,7 @@ export default function LinkEmbed({ url }: { url: string }) {
       <FullscreenBox>
       <iframe
         title="SoundCloud"
+        className="ea-embed"
         src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23f0b429`}
         width="100%"
         height={166}
@@ -87,6 +91,7 @@ export default function LinkEmbed({ url }: { url: string }) {
       <div className="youtube-embed">
         <iframe
           title="Vimeo"
+          className="ea-embed"
           src={`https://player.vimeo.com/video/${parts[0]}`}
           loading="lazy"
           allow="autoplay; fullscreen; picture-in-picture"
@@ -102,6 +107,7 @@ export default function LinkEmbed({ url }: { url: string }) {
       <FullscreenBox>
       <iframe
         title="Instagram"
+        className="ea-embed"
         src={`https://www.instagram.com/${parts[0]}/${parts[1]}/embed`}
         width="100%"
         height={560}
