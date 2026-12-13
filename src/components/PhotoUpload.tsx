@@ -58,12 +58,18 @@ export default function PhotoUpload({
     const ordered = [...files].sort((a, b) =>
       a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' }),
     )
+    // Arquivo inválido (ex.: WAV acima de 50 MB) não trava o álbum todo:
+    // ele é pulado e avisado no fim, e o resto sobe normalmente.
+    const valid: File[] = []
+    const skipped: string[] = []
     for (const file of ordered) {
       const validationError = validateAlbumFile(file)
-      if (validationError) {
-        setError(`${file.name}: ${validationError}`)
-        return
-      }
+      if (validationError) skipped.push(`${file.name}: ${validationError}`)
+      else valid.push(file)
+    }
+    if (valid.length === 0) {
+      setError(skipped.join(' '))
+      return
     }
     // O navegador às vezes preenche o campo do nome da música com o e-mail
     // (autofill ignora autoComplete="off"): se for um e-mail, ignora —
@@ -73,10 +79,10 @@ export default function PhotoUpload({
     setUploading(true)
     let done = 0
     try {
-      for (const file of ordered) {
+      for (const file of valid) {
         setInfo(
-          ordered.length > 1
-            ? `Enviando ${done + 1} de ${ordered.length}: ${file.name}`
+          valid.length > 1
+            ? `Enviando ${done + 1} de ${valid.length}: ${file.name}`
             : 'Enviando...',
         )
         await uploadOne(file, ordered.length === 1 ? cleanCaption : '')
@@ -86,15 +92,18 @@ export default function PhotoUpload({
       }
       setCaption('')
       setInfo(
-        ordered.length > 1
-          ? `Pronto: ${ordered.length} músicas enviadas para o álbum.`
+        valid.length > 1
+          ? `Pronto: ${valid.length} músicas enviadas para o álbum.`
           : 'Música enviada para o álbum.',
       )
+      if (skipped.length > 0) {
+        setError(`Não subiu: ${skipped.join(' ')}`)
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erro ao enviar o arquivo.'
       setError(
         done > 0
-          ? `${done} de ${ordered.length} músicas enviadas. Parou em "${ordered[done].name}": ${message}`
+          ? `${done} de ${valid.length} músicas enviadas. Parou em "${valid[done].name}": ${message}`
           : message,
       )
       setInfo('')
