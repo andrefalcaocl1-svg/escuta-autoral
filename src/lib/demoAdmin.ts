@@ -75,11 +75,12 @@ export function listDemoProfiles(): Promise<DemoListResponse> {
   return invokeDemoAdmin<DemoListResponse>({ action: 'list' })
 }
 
-export async function createDemoProfile(displayName: string, bio: string): Promise<DemoProfileSummary> {
+export async function createDemoProfile(displayName: string, bio: string, accountType: 'artist' | 'contractor' = 'artist'): Promise<DemoProfileSummary> {
   const data = await invokeDemoAdmin<DemoCreateResponse>({
     action: 'create',
     display_name: displayName,
     bio,
+    account_type: accountType,
   })
   return data.profile
 }

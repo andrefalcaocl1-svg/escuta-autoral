@@ -253,6 +253,7 @@ export interface DemoProfileSummary {
   avatar_url: string | null
   created_at: string
   gallery_count: number
+  account_type?: 'artist' | 'contractor'
   /** Pedidos/mensagens/amizades aguardando neste perfil demo (só o admin vê). */
   notifications_count?: number
 }

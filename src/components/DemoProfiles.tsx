@@ -42,6 +42,7 @@ export default function DemoProfiles({
   const [info, setInfo] = useState('')
   const [newName, setNewName] = useState('')
   const [newBio, setNewBio] = useState('')
+  const [newType, setNewType] = useState<'artist' | 'contractor'>('artist')
   const [enterUsername, setEnterUsername] = useState('')
 
   async function load() {
@@ -68,7 +69,7 @@ export default function DemoProfiles({
     setInfo('')
     setBusy('create')
     try {
-      const profile = await createDemoProfile(newName.trim(), newBio.trim())
+      const profile = await createDemoProfile(newName.trim(), newBio.trim(), newType)
       setNewName('')
       setNewBio('')
       setInfo(
@@ -142,6 +143,11 @@ export default function DemoProfiles({
         {info && <div className="notice">{info}</div>}
 
         <form onSubmit={(event) => void create(event)}>
+          <label>Tipo de conta do perfil demo</label>
+          <div className="row">
+            <button type="button" className={newType === 'artist' ? '' : 'secondary'} onClick={() => setNewType('artist')}>🎤 Artista / músico</button>
+            <button type="button" className={newType === 'contractor' ? '' : 'secondary'} onClick={() => setNewType('contractor')}>🎧 Contratante / casa de show</button>
+          </div>
           <label htmlFor="demo-name">Nome do perfil demo</label>
           <input
             id="demo-name"
@@ -227,11 +233,11 @@ export default function DemoProfiles({
                       )}
                     </span>
                     <div>
-                      <strong>{profile.display_name}</strong>
+                      <strong>{profile.display_name}</strong>{' '}<span className="badge ok">{profile.account_type === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}</span>
                       {profile.username && <div className="muted">@{profile.username} (só você vê)</div>}
                       {profile.bio && <div className="muted">{profile.bio}</div>}
                       <div className="muted">
-                        {profile.gallery_count === 1 ? '1 álbum' : `${profile.gallery_count} álbuns`} · criado em{' '}
+                        {profile.account_type === 'contractor' ? 'contratante demo' : profile.gallery_count === 1 ? '1 álbum' : `${profile.gallery_count} álbuns`} · criado em{' '}
                         {fmtDate(profile.created_at)}
                       </div>
                     </div>

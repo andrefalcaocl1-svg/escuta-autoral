@@ -116,6 +116,7 @@ interface DemoProfileRow {
   bio: string
   avatar_url: string | null
   created_at: string
+  account_type?: string
 }
 
 function publicDemoProfile(row: DemoProfileRow, galleryCount = 0, notificationsCount = 0) {
@@ -127,6 +128,7 @@ function publicDemoProfile(row: DemoProfileRow, galleryCount = 0, notificationsC
     avatar_url: row.avatar_url,
     created_at: row.created_at,
     gallery_count: galleryCount,
+    account_type: row.account_type === 'contractor' ? 'contractor' : 'artist',
     notifications_count: notificationsCount,
   }
 }
@@ -138,7 +140,7 @@ async function findDemoProfile(admin: any, body: Record<string, unknown>) {
 
   let query = admin
     .from('profiles')
-    .select('id, username, display_name, bio, avatar_url, created_at, is_demo, is_admin')
+    .select('id, username, display_name, bio, avatar_url, created_at, account_type, is_demo, is_admin')
 
   if (profileId) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileId)) {
@@ -226,7 +228,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'list') {
       const { data: profiles, error } = await admin
         .from('profiles')
-        .select('id, username, display_name, bio, avatar_url, created_at')
+        .select('id, username, display_name, bio, avatar_url, created_at, account_type')
         .eq('is_demo', true)
         .order('display_name', { ascending: true })
       if (error) throw new HttpError(500, schemaHint(error.message))
@@ -268,6 +270,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'create') {
       const displayName = typeof body.display_name === 'string' ? body.display_name.trim().replace(/\s+/g, ' ') : ''
       const bio = typeof body.bio === 'string' ? body.bio.trim() : ''
+      const accountType = body.account_type === 'contractor' ? 'contractor' : 'artist'
       if (displayName.length < 2 || displayName.length > 60) {
         throw new HttpError(400, 'Digite o nome do perfil demo (de 2 a 60 letras).')
       }
@@ -306,6 +309,7 @@ Deno.serve(async (req: Request) => {
           user_metadata: {
             display_name: displayName,
             username,
+            account_type: accountType,
           },
           app_metadata: { is_demo: true, username },
         })
@@ -326,10 +330,11 @@ Deno.serve(async (req: Request) => {
             email,
             is_demo: true,
             is_admin: false,
+            account_type: accountType,
             updated_at: new Date().toISOString(),
           })
           .eq('id', userId)
-          .select('id, username, display_name, bio, avatar_url, created_at')
+          .select('id, username, display_name, bio, avatar_url, created_at, account_type')
           .single()
 
         if (profileError || !profile) {
