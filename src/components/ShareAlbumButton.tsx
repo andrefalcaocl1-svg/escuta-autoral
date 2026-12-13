@@ -21,9 +21,14 @@ export default function ShareAlbumButton({
     if (!supabase || sharing) return
     setSharing(true)
     setError('')
+    let actingId: string | null = null
+    try {
+      const raw = localStorage.getItem('ea-acting-project')
+      if (raw) actingId = (JSON.parse(raw) as { id: string }).id
+    } catch { actingId = null }
     const { error: err } = await supabase.from('feed_posts').insert({
       author_id: userId,
-      project_id: projectId ?? null,
+      project_id: actingId ?? projectId ?? null,
       kind: 'gallery',
       body: text.trim() || albumTitle,
       gallery_id: albumId,

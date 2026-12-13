@@ -58,6 +58,12 @@ export default function App() {
   const [recoveryMsg, setRecoveryMsg] = useState('')
 
   useEffect(() => {
+    // Compartilhar álbum em qualquer tela sai como o projeto em uso.
+    if (actingProject) localStorage.setItem('ea-acting-project', JSON.stringify({ id: actingProject.id, name: actingProject.name }))
+    else localStorage.removeItem('ea-acting-project')
+  }, [actingProject])
+
+  useEffect(() => {
     setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
   }, [notificationsCount, unreadMessagesCount, pendingFriendRequestsCount])
 
