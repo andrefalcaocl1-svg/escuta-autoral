@@ -23,6 +23,8 @@ create table if not exists public.profiles (
   email text not null,
   display_name text not null default '',
   bio text not null default '',
+  -- Cidade do artista (ex.: Rio de Janeiro, RJ).
+  city text not null default '',
   avatar_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -1878,3 +1880,8 @@ drop policy if exists "profile_photos_delete_own" on public.profile_photos;
 create policy "profile_photos_delete_own" on public.profile_photos
   for delete to authenticated using (user_id = auth.uid());
 
+
+-- ============================================================
+-- Escuta Autoral — Cidade do artista no perfil
+-- ============================================================
+alter table public.profiles add column if not exists city text not null default '';

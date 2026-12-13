@@ -137,6 +137,7 @@ export default function UserProfile({
               )}
               <div>
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
+                {profile.city && <p className="muted" style={{ margin: '4px 0 0' }}>📍 {profile.city}</p>}
                 {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
               </div>
             </div>

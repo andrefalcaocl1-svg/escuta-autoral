@@ -7,6 +7,7 @@ import ProfilePhotos from './ProfilePhotos'
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState(profile.display_name)
   const [bio, setBio] = useState(profile.bio)
+  const [city, setCity] = useState(profile.city ?? '')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [saving, setSaving] = useState(false)
@@ -24,6 +25,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         .update({
           display_name: name.trim(),
           bio: bio.trim(),
+          city: city.trim(),
           updated_at: new Date().toISOString(),
         })
         .eq('id', profile.id)
@@ -113,6 +115,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <input value={name} onChange={(e) => setName(e.target.value)} required />
         <label>Descrição</label>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Ex.: MPB autoral do Rio — voz, violão e canções próprias. Shows e parcerias por DM." />
+        <label>Cidade</label>
+        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ex.: Rio de Janeiro, RJ" />
         <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar perfil'}</button>
       </form>
     </div>

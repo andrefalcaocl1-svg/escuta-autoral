@@ -15,6 +15,8 @@ export interface Profile {
    */
   username?: string | null
   bio: string
+  /** Cidade do artista (ex.: Rio de Janeiro, RJ). */
+  city?: string
   avatar_url: string | null
   /**
    * true = perfil de demonstração. Marca só interna do banco: não é
@@ -41,7 +43,7 @@ export interface Profile {
  * ficam fora: para os outros usuários, um perfil demo é um perfil
  * normal, sem selo nem qualquer aviso.
  */
-export const PROFILE_PUBLIC_COLUMNS = 'id, display_name, bio, avatar_url, created_at'
+export const PROFILE_PUBLIC_COLUMNS = 'id, display_name, bio, city, avatar_url, created_at'
 
 export interface Gallery {
   id: string
