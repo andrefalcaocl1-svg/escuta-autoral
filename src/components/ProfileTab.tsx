@@ -104,7 +104,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   return (
     <>
     <div className="card">
-      <h2>Meu perfil {accountType === 'contractor' ? '🎤 Contratante' : '🎧 Artista'}</h2>
+      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
@@ -129,8 +129,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
       <form onSubmit={save}>
         <label>Tipo de conta</label>
         <div className="row">
-          <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎧 Artista / músico</button>
-          <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎤 Contratante / casa de show</button>
+          <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎤 Artista / músico</button>
+          <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎧 Contratante / casa de show</button>
         </div>
         <label>{accountType === 'contractor' ? 'Nome da casa, produtora ou evento' : 'Nome ou nome artístico'}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} required />
