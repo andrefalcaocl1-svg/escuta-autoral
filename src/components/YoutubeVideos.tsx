@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { installPauseOthers } from '../lib/pauseOthers'
+import { mountYouTubePlayer } from '../lib/pauseOthers'
 
 export interface ProfileVideo {
   id: string
@@ -38,7 +38,18 @@ export function youtubeIdFromUrl(url: string): string | null {
 /** Player do YouTube embutido: o vídeo abre dentro do site. */
 export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: string }) {
   const boxRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => { installPauseOthers() }, [])
+  const playerRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    let cleanup: (() => void) | undefined
+    let cancelled = false
+    if (playerRef.current) {
+      void mountYouTubePlayer(playerRef.current, youtubeId).then((fn) => {
+        if (cancelled) fn()
+        else cleanup = fn
+      })
+    }
+    return () => { cancelled = true; cleanup?.() }
+  }, [youtubeId])
   return (
     <div className="youtube-embed" ref={boxRef}>
       <button
@@ -53,15 +64,7 @@ export function YoutubeEmbed({ youtubeId, title }: { youtubeId: string; title?: 
       >
         ⛶ Tela inteira
       </button>
-      <iframe
-        className="ea-embed"
-        src={`https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1`}
-        title={title || 'Vídeo do YouTube'}
-        loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      <div ref={playerRef} title={title || 'Vídeo do YouTube'} />
     </div>
   )
 }
