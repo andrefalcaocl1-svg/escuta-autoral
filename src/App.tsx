@@ -285,7 +285,21 @@ export default function App() {
       <header className="top">
         <div className="brand">🎧 Escuta <span>Autoral</span></div>
         <div className="row">
-          <span className="muted">{profile?.display_name || 'Você'}</span>
+          {actingProject ? (
+            <span className="row" style={{ gap: 8 }}>
+              {actingProject.avatar_path ? (
+                <img className="avatar-sm" src={resolveImageUrl('album-tracks', actingProject.avatar_path) ?? ''} alt={actingProject.name} />
+              ) : (
+                <span className="avatar-sm demo-avatar-fallback">{actingProject.name.slice(0, 1).toUpperCase()}</span>
+              )}
+              <span>
+                <strong>{actingProject.name}</strong>{' '}
+                <span className="muted">· {profile?.display_name || 'Você'}</span>
+              </span>
+            </span>
+          ) : (
+            <span className="muted">{profile?.display_name || 'Você'}</span>
+          )}
           {profile?.is_admin && <span className="badge ok">Administrador</span>}
           <button
             type="button"
