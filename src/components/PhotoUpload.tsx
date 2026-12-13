@@ -3,9 +3,12 @@ import { detectMediaType, getAudioDuration, supabase, validateAlbumFile } from '
 import type { Gallery } from '../lib/types'
 
 /**
- * Adicionar uma música (faixa de áudio) ao álbum do próprio usuário.
- * Usado em Meus Álbuns, no álbum aberto dentro da comunidade e nos
- * Pedidos — onde quer que o dono abra o próprio álbum.
+ * Adicionar músicas (faixas de áudio) ao álbum do próprio usuário.
+ * Dá para escolher VÁRIAS de uma vez — o álbum todo — e elas sobem em
+ * sequência, na ordem dos nomes dos arquivos (01, 02, 03...). Com uma
+ * música só, o campo "Nome da música" vale; com várias, o nome de cada
+ * uma vem do nome do arquivo.
+ * Usado em Meus Álbuns e no álbum aberto dentro da comunidade.
  */
 export default function PhotoUpload({
   gallery,
@@ -16,50 +19,85 @@ export default function PhotoUpload({
 }) {
   const [caption, setCaption] = useState('')
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [uploading, setUploading] = useState(false)
 
-  async function upload(file: File) {
+  async function uploadOne(file: File, nameOverride: string) {
+    if (!supabase) throw new Error('Supabase não configurado.')
+    const media_type = detectMediaType(file)
+    const duration_seconds = await getAudioDuration(file)
+    // O Storage do Supabase rejeita chaves com acentos (ex.: "calçadão")
+    // com "Invalid key": normaliza o nome do arquivo antes de montar o
+    // caminho — tira acentos e troca qualquer caractere fora de
+    // [A-Za-z0-9._-] por hífen.
+    const safeName = file.name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'arquivo'
+    const path = `${gallery.owner_id}/${gallery.id}/${crypto.randomUUID()}-${safeName}`
+    const { error: upErr } = await supabase.storage.from('album-tracks').upload(path, file)
+    if (upErr) throw upErr
+    const { error } = await supabase.from('photos').insert({
+      gallery_id: gallery.id,
+      owner_id: gallery.owner_id,
+      storage_path: path,
+      caption: nameOverride || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(),
+      media_type,
+      duration_seconds,
+    })
+    if (error) throw error
+  }
+
+  async function upload(files: File[]) {
     setError('')
-    const validationError = validateAlbumFile(file)
-    if (validationError) {
-      setError(validationError)
-      return
+    setInfo('')
+    if (files.length === 0) return
+    // Ordem do álbum = ordem natural dos nomes (01, 02, ..., 10).
+    const ordered = [...files].sort((a, b) =>
+      a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' }),
+    )
+    for (const file of ordered) {
+      const validationError = validateAlbumFile(file)
+      if (validationError) {
+        setError(`${file.name}: ${validationError}`)
+        return
+      }
     }
+    // O navegador às vezes preenche o campo do nome da música com o e-mail
+    // (autofill ignora autoComplete="off"): se for um e-mail, ignora —
+    // e-mail nunca vira nome de música. O nome digitado só vale quando
+    // sobe uma música só; com várias, cada nome vem do arquivo.
+    const cleanCaption = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(caption.trim()) ? '' : caption.trim()
     setUploading(true)
+    let done = 0
     try {
-      if (!supabase) throw new Error('Supabase não configurado.')
-      const media_type = detectMediaType(file)
-      const duration_seconds = await getAudioDuration(file)
-      // O navegador às vezes preenche o campo da nome da música com o e-mail
-      // (autofill ignora autoComplete="off"): se a legenda for um e-mail,
-      // ignora e salva sem legenda — e-mail nunca vira nome de música.
-      const cleanCaption = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(caption.trim()) ? '' : caption.trim()
-      // O Storage do Supabase rejeita chaves com acentos (ex.: "calçadão")
-      // com "Invalid key": normaliza o nome do arquivo antes de montar o
-      // caminho — tira acentos e troca qualquer caractere fora de
-      // [A-Za-z0-9._-] por hífen.
-      const safeName = file.name
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9._-]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '') || 'arquivo'
-      const path = `${gallery.owner_id}/${gallery.id}/${crypto.randomUUID()}-${safeName}`
-      const { error: upErr } = await supabase.storage.from('album-tracks').upload(path, file)
-      if (upErr) throw upErr
-      const { error } = await supabase.from('photos').insert({
-        gallery_id: gallery.id,
-        owner_id: gallery.owner_id,
-        storage_path: path,
-        caption: cleanCaption || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(),
-        media_type,
-        duration_seconds,
-      })
-      if (error) throw error
+      for (const file of ordered) {
+        setInfo(
+          ordered.length > 1
+            ? `Enviando ${done + 1} de ${ordered.length}: ${file.name}`
+            : 'Enviando...',
+        )
+        await uploadOne(file, ordered.length === 1 ? cleanCaption : '')
+        done += 1
+        // Atualiza a lista a cada música, para ele ver o álbum crescendo.
+        await onUploaded()
+      }
       setCaption('')
-      await onUploaded()
+      setInfo(
+        ordered.length > 1
+          ? `Pronto: ${ordered.length} músicas enviadas para o álbum.`
+          : 'Música enviada para o álbum.',
+      )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar o arquivo.')
+      const message = err instanceof Error ? err.message : 'Erro ao enviar o arquivo.'
+      setError(
+        done > 0
+          ? `${done} de ${ordered.length} músicas enviadas. Parou em "${ordered[done].name}": ${message}`
+          : message,
+      )
+      setInfo('')
     } finally {
       setUploading(false)
     }
@@ -67,23 +105,31 @@ export default function PhotoUpload({
 
   return (
     <div className="card">
-      <label>Adicionar música a este álbum</label>
+      <label>Adicionar músicas a este álbum</label>
       <input
         type="file"
+        multiple
         accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus"
         disabled={uploading}
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = '' }}
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? [])
+          if (files.length > 0) void upload(files)
+          e.target.value = ''
+        }}
       />
       <p className="muted">
-        {uploading ? 'Enviando...' : 'MP3, WAV, OGG, M4A, AAC, FLAC ou Opus, até 50 MB por música.'}
+        Dá para escolher <strong>várias de uma vez</strong> — o álbum todo. Elas sobem na ordem
+        dos nomes dos arquivos (01, 02, 03...) e o nome de cada música vem do nome do arquivo.
+        MP3, WAV, OGG, M4A, AAC, FLAC ou Opus, até 50 MB por música.
       </p>
-      <label>Nome da música</label>
+      <label>Nome da música (só quando enviar uma de cada vez)</label>
       <input
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         placeholder="Ex.: O Mar Espumante"
         autoComplete="off"
       />
+      {info && <div className="notice">{info}</div>}
       {error && <div className="error">{error}</div>}
     </div>
   )
