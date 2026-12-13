@@ -318,7 +318,10 @@ export default function App() {
     <div className="container" style={{ paddingBottom: 110 }}>
       <MiniPlayer />
       <header className="top">
-        <div className="brand">🎧 Escuta <span>Autoral</span></div>
+        <div className="row" style={{ gap: 10 }}>
+          <div className="brand">🎧 Escuta <span>Autoral</span></div>
+          <button className="secondary" onClick={() => void handleSignOut()}>Sair</button>
+        </div>
         <div className="row">
           {actingProject ? (
             <span className="row" style={{ gap: 8 }}>
@@ -358,7 +361,6 @@ export default function App() {
               <span className="tab-badge">{notificationsCount > 99 ? '99+' : notificationsCount}</span>
             )}
           </button>
-          <button className="secondary" onClick={() => void handleSignOut()}>Sair</button>
         </div>
       </header>
       {actingProject && (
