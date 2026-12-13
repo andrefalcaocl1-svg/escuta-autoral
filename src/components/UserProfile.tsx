@@ -1,0 +1,249 @@
+import { useEffect, useState } from 'react'
+import { resolveImageUrl, supabase } from '../lib/supabase'
+import { formatSupabaseError } from '../lib/errors'
+import { PROFILE_PUBLIC_COLUMNS, type DiscoverGallery, type Gallery, type Photo, type Profile } from '../lib/types'
+import AlbumPlayer from './AlbumPlayer'
+import AlbumLikeButton from './AlbumLikeButton'
+import ReportButton from './ReportButton'
+import {
+  blockUser,
+  loadRelation,
+  removeFriendship,
+  respondFriendRequest,
+  sendFriendRequest,
+  unblockUser,
+  type Relation,
+} from '../lib/friends'
+
+/**
+ * Página do perfil de OUTRA pessoa (não o "Meu perfil" editável).
+ * Mostra foto, nome e descrição dela e os álbuns dela — todos públicos,
+ * para ouvir e curtir direto daqui.
+ */
+export default function UserProfile({
+  userId,
+  profileId,
+  onBack,
+  onOpenChat,
+}: {
+  userId: string
+  profileId: string
+  onBack: () => void
+  onOpenChat?: (profileId: string) => void
+}) {
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [items, setItems] = useState<DiscoverGallery[]>([])
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [openGallery, setOpenGallery] = useState<Gallery | null>(null)
+  const [photos, setPhotos] = useState<Photo[]>([])
+  const [avatarOpen, setAvatarOpen] = useState(false)
+  const [relation, setRelation] = useState<Relation>({ friendship: null, blockedByMe: false })
+  const [busy, setBusy] = useState(false)
+
+  const isOwn = profileId === userId
+
+  async function load() {
+    if (!supabase) return
+    const { data: prof } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', profileId).single()
+    if (prof) setProfile(prof as Profile)
+    const { data, error: rpcError } = await supabase.rpc('discover_galleries')
+    if (rpcError) setError(rpcError.message)
+    setItems(((data as DiscoverGallery[]) ?? []).filter((g) => g.owner_id === profileId))
+    if (!isOwn) setRelation(await loadRelation(userId, profileId))
+  }
+  useEffect(() => { void load() }, [profileId])
+
+  async function openAlbum(item: DiscoverGallery) {
+    if (!supabase) return
+    const { data: g } = await supabase.from('galleries').select('*').eq('id', item.gallery_id).single()
+    if (!g) { setError('Não consegui abrir este álbum.'); return }
+    setOpenGallery(g as Gallery)
+    const { data } = await supabase.from('photos').select('*').eq('gallery_id', item.gallery_id).order('created_at', { ascending: true })
+    setPhotos((data as Photo[]) ?? [])
+  }
+
+  async function act(fn: () => Promise<void>, okMessage: string) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setInfo('')
+    try {
+      await fn()
+      setInfo(okMessage)
+      await load()
+    } catch (err) {
+      setError(formatSupabaseError(err, 'Não foi possível concluir. Tente de novo.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function confirmBlock() {
+    const name = profile?.display_name || 'esta pessoa'
+    const ok = window.confirm(
+      `Bloquear ${name}?\n\n` +
+        'Vocês deixam de ser amigos, o chat entre vocês para de funcionar, ' +
+        'ela não poderá te mandar pedidos de amizade e vocês não verão ' +
+        'os álbuns um do outro. Dá para desbloquear depois.',
+    )
+    if (!ok) return
+    void act(() => blockUser(userId, profileId), `${name} foi bloqueado(a).`)
+  }
+
+  const friendship = relation.friendship
+  const isFriend = friendship?.status === 'accepted' && !relation.blockedByMe
+
+  if (openGallery) {
+    return (
+      <div>
+        <button className="secondary" onClick={() => setOpenGallery(null)}>← Voltar ao perfil</button>
+        <h2>{openGallery.title}</h2>
+        <p className="muted">{openGallery.description}</p>
+        <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
+          <AlbumLikeButton albumId={openGallery.id} userId={userId} />
+          <ReportButton galleryId={openGallery.id} galleryTitle={openGallery.title} ownerId={openGallery.owner_id} userId={userId} />
+        </div>
+        <AlbumPlayer tracks={photos} userId={userId} albumId={openGallery.id} albumTitle={openGallery.title} ownerId={openGallery.owner_id} />
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <button className="secondary" onClick={onBack}>← Voltar</button>
+      {error && <div className="error">{error}</div>}
+      {info && <div className="notice">{info}</div>}
+      {!profile ? (
+        <p className="muted">Carregando perfil...</p>
+      ) : (
+        <>
+          <div className="card">
+            <div className="row">
+              {profile.avatar_url ? (
+                <img
+                  className="avatar"
+                  src={resolveImageUrl('avatars', profile.avatar_url) ?? ''}
+                  alt={profile.display_name}
+                  title="Ver foto grande"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setAvatarOpen(true)}
+                />
+              ) : (
+                <div className="avatar" />
+              )}
+              <div>
+                <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
+              </div>
+            </div>
+            {!isOwn && (
+              <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                {relation.blockedByMe ? (
+                  <>
+                    <span className="badge bad">🚫 Bloqueado por você</span>
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => void act(() => unblockUser(userId, profile.id), 'Desbloqueado. Para conversar de novo, é preciso um novo pedido de amizade aceito.')}
+                    >
+                      Desbloquear
+                    </button>
+                  </>
+                ) : isFriend ? (
+                  <>
+                    <span className="badge ok">Amigos</span>
+                    {onOpenChat && <button onClick={() => onOpenChat(profile.id)}>Conversar</button>}
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm(`Desfazer a amizade com ${profile.display_name || 'esta pessoa'}? O chat entre vocês para de funcionar.`)) {
+                          void act(() => removeFriendship(friendship!.id), 'Amizade desfeita.')
+                        }
+                      }}
+                    >
+                      Desfazer amizade
+                    </button>
+                  </>
+                ) : friendship?.status === 'pending' && friendship.requester_id === userId ? (
+                  <>
+                    <span className="badge warn">⏳ Pedido de amizade enviado</span>
+                    <button className="secondary" disabled={busy} onClick={() => void act(() => removeFriendship(friendship.id), 'Pedido cancelado.')}>
+                      Cancelar pedido
+                    </button>
+                  </>
+                ) : friendship?.status === 'pending' ? (
+                  <>
+                    <span className="badge warn">Quer ser seu amigo</span>
+                    <button disabled={busy} onClick={() => void act(() => respondFriendRequest(friendship.id, true), 'Amizade aceita! Já podem conversar no chat.')}>
+                      Aceitar amizade
+                    </button>
+                    <button className="secondary" disabled={busy} onClick={() => void act(() => respondFriendRequest(friendship.id, false), 'Pedido recusado.')}>
+                      Recusar
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    disabled={busy}
+                    onClick={() => void act(() => sendFriendRequest(userId, profile.id), `Pedido de amizade enviado para ${profile.display_name || 'Usuário'}. O chat libera quando ela aceitar.`)}
+                  >
+                    Adicionar amigo
+                  </button>
+                )}
+                {!relation.blockedByMe && (
+                  <button className="danger" disabled={busy} onClick={confirmBlock}>
+                    Bloquear
+                  </button>
+                )}
+              </div>
+            )}
+            {!isOwn && !isFriend && !relation.blockedByMe && (
+              <p className="muted" style={{ marginTop: 8 }}>
+                O chat só funciona entre amigos — envie um pedido de amizade para conversar.
+              </p>
+            )}
+          </div>
+
+          {isOwn ? (
+            <p className="muted">Este é o seu perfil. Para gerenciar seus álbuns, use a aba Meus Álbuns.</p>
+          ) : relation.blockedByMe ? (
+            <p className="muted">
+              Você bloqueou esta pessoa: sem chat, sem pedidos de amizade e sem
+              ver os álbuns um do outro. Para desfazer, toque em Desbloquear acima.
+            </p>
+          ) : (
+            <>
+              <h2>Álbuns de {profile.display_name || 'Usuário'}</h2>
+              <p className="muted">Os álbuns são públicos: ouça o álbum inteiro e curta os que você gostar.</p>
+              {items.length === 0 ? (
+                <p className="muted">Esta pessoa ainda não tem álbuns.</p>
+              ) : (
+                items.map((item) => (
+                  <div key={item.gallery_id} className="card">
+                    <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
+                    {item.description && <p className="muted">{item.description}</p>}
+                    <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+                      <button onClick={() => void openAlbum(item)}>🎧 Ouvir álbum</button>
+                      <AlbumLikeButton albumId={item.gallery_id} userId={userId} />
+                      <ReportButton galleryId={item.gallery_id} galleryTitle={item.title} ownerId={item.owner_id} userId={userId} />
+                    </div>
+                  </div>
+                ))
+              )}
+            </>
+          )}
+        </>
+      )}
+      {avatarOpen && profile?.avatar_url && (
+        <div className="lightbox" onClick={() => setAvatarOpen(false)}>
+          <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <img src={resolveImageUrl('avatars', profile.avatar_url) ?? ''} alt={profile.display_name} />
+            <p className="muted">{profile.display_name}</p>
+            <button onClick={() => setAvatarOpen(false)}>Fechar ✕</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

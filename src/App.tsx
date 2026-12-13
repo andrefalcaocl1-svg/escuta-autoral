@@ -1,0 +1,349 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { resolveImageUrl, supabase, supabaseConfigured } from './lib/supabase'
+import { fetchNotifications } from './lib/notifications'
+import { DEMO_AUTO_APPROVE_DELAY_MINUTES, runDeboraWelcomeMessage, runDemoFriendAcceptance } from './lib/demo'
+import { PROFILE_PUBLIC_COLUMNS, type Profile } from './lib/types'
+import { clearAdminReturn, getAdminReturn, returnToAdmin, type AdminReturn } from './lib/demoAdmin'
+import AuthScreen from './components/AuthScreen'
+import ProfileTab from './components/ProfileTab'
+import UserProfile from './components/UserProfile'
+import MyGalleries from './components/MyGalleries'
+import Discover from './components/Discover'
+import Communities from './components/Communities'
+import Chat from './components/Chat'
+import Friends from './components/Friends'
+import Feed from './components/Feed'
+import Moderation from './components/Moderation'
+import DemoProfiles from './components/DemoProfiles'
+import SharedView from './components/SharedView'
+import Notifications from './components/Notifications'
+import Onboarding from './components/Onboarding'
+
+type Tab = 'feed' | 'galleries' | 'discover' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [tab, setTab] = useState<Tab>('feed')
+  const [loading, setLoading] = useState(true)
+  // Perfil de outra pessoa aberto (a partir do Descobrir ou do Chat).
+  const [viewingProfileId, setViewingProfileId] = useState<string | null>(null)
+  // Pessoa com quem abrir o chat ao trocar para a aba Conversas.
+  const [chatTargetId, setChatTargetId] = useState<string | null>(null)
+  // Sininho: quantos pedidos pendentes (para mim, como dono) e quantas
+  // mensagens não lidas (para mim, como destinatário). Atualiza ao entrar
+  // e a cada 15 s, para o número aparecer sem precisar recarregar.
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0)
+  const [pendingFriendRequestsCount, setPendingFriendRequestsCount] = useState(0)
+  const [notificationsCount, setNotificationsCount] = useState(0)
+  // Quando o administrador entra num perfil demo pela página "Perfis
+  // demo", a sessão dele fica guardada só nesta aba para o botão
+  // "Voltar para minha conta". Para os outros usuários nada muda: o
+  // perfil demo aparece como um perfil normal, sem selo nem aviso.
+  const [adminReturn, setAdminReturn] = useState<AdminReturn | null>(() => getAdminReturn())
+  const [returningToAdmin, setReturningToAdmin] = useState(false)
+  const [returnError, setReturnError] = useState('')
+
+  function goTab(t: Tab) {
+    setTab(t)
+    setViewingProfileId(null)
+    if (t !== 'chat') setChatTargetId(null)
+  }
+
+  async function handleReturnToAdmin() {
+    setReturnError('')
+    setReturningToAdmin(true)
+    try {
+      await returnToAdmin()
+      setAdminReturn(null)
+      goTab('demo-profiles')
+    } catch (err) {
+      setAdminReturn(getAdminReturn())
+      setReturnError(err instanceof Error ? err.message : 'Não foi possível voltar para a conta de administrador.')
+    } finally {
+      setReturningToAdmin(false)
+    }
+  }
+
+  async function handleSignOut() {
+    clearAdminReturn()
+    setAdminReturn(null)
+    await supabase?.auth.signOut()
+  }
+
+  const shareToken = new URLSearchParams(window.location.search).get('share')
+
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setLoading(false)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => listener.subscription.unsubscribe()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Ao entrar num perfil demo, a sessão troca e o perfil deixa de ser
+  // administrador: sai das abas só do admin (Moderação/Perfis demo) para
+  // não ficar numa tela em branco. Também relê a sessão de administrador
+  // guardada nesta aba para mostrar o botão de voltar.
+  useEffect(() => {
+    setAdminReturn(getAdminReturn())
+    if (profile && !profile.is_admin && (tab === 'moderation' || tab === 'demo-profiles')) {
+      setTab('galleries')
+      setViewingProfileId(null)
+    }
+  }, [session, profile, tab])
+
+  useEffect(() => {
+    if (!session?.user || !supabase) { setProfile(null); return }
+    const client = supabase
+    client.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', session.user.id).single().then(async ({ data }) => {
+      if (!data) {
+        // Auto-cura: se o trigger de cadastro não criou o perfil (ex.:
+        // conta criada antes do schema final), cria agora a partir dos
+        // dados da sessão. Sem perfil, criar álbum falha por FK.
+        try {
+          const meta = session.user.user_metadata ?? {}
+          const displayName = typeof meta.display_name === 'string' && meta.display_name ? meta.display_name : (session.user.email ?? '').split('@')[0]
+          await client.from('profiles').upsert(
+            { id: session.user.id, email: session.user.email ?? '', display_name: displayName },
+            { onConflict: 'id', ignoreDuplicates: true },
+          )
+          const { data: retried } = await client.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', session.user.id).single()
+          if (retried) {
+            const retriedProfile = retried as Profile
+            try {
+              const { data: adminData } = await client.rpc('is_admin')
+              retriedProfile.is_admin = adminData === true
+            } catch {
+              // Banco antigo: segue sem as abas de administrador até recarregar.
+            }
+            setProfile(retriedProfile)
+          }
+        } catch {
+          // Se falhar, segue sem perfil; a tela de Perfil avisa.
+        }
+        return
+      }
+      const prof = data as Profile
+      // Sou administrador? A coluna is_admin não é pública (ninguém
+      // precisa saber quem é o admin), então ela vem pela função
+      // is_admin(), que só responde sobre o próprio usuário logado.
+      // É isso que libera as abas Moderação e Perfis demo só para ele.
+      try {
+        const { data: adminData, error: adminError } = await client.rpc('is_admin')
+        if (!adminError) {
+          prof.is_admin = adminData === true
+        } else {
+          // Banco que ainda não rodou o schema novo: tenta a coluna direta.
+          const { data: adminRow } = await client
+            .from('profiles')
+            .select('is_admin')
+            .eq('id', session.user.id)
+            .single()
+          prof.is_admin = (adminRow as { is_admin?: boolean } | null)?.is_admin === true
+        }
+      } catch {
+        prof.is_admin = false
+      }
+      setProfile(prof)
+    })
+    // Pedidos de amizade para perfis de demonstração são aceitos
+    // automaticamente depois do atraso (padrão: 3 min) — ver src/lib/demo.ts.
+    void runDemoFriendAcceptance(supabase, DEMO_AUTO_APPROVE_DELAY_MINUTES)
+    // Mensagem de boas-vindas/teste da Débora para o primeiro usuário real
+    // com álbum — uma única vez (a função SQL verifica e não duplica).
+    void runDeboraWelcomeMessage(supabase)
+    const timer = window.setInterval(() => {
+    void runDemoFriendAcceptance(supabase, DEMO_AUTO_APPROVE_DELAY_MINUTES)
+      void runDeboraWelcomeMessage(supabase)
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [session])
+
+  // Bolinhas de Amigos e Conversas: conta pedidos de amizade pendentes
+  // e mensagens não lidas. Atualiza ao entrar, ao trocar de aba e a
+  // cada 30 s.
+  useEffect(() => {
+    if (!session?.user || !supabase) { setUnreadMessagesCount(0); setPendingFriendRequestsCount(0); return }
+    const userId = session.user.id
+    const client = supabase
+    async function loadBadgeCounts() {
+      try {
+        const { count: friendPending } = await client
+          .from('friendships')
+          .select('id', { count: 'exact', head: true })
+          .eq('addressee_id', userId)
+          .eq('status', 'pending')
+        setPendingFriendRequestsCount(friendPending ?? 0)
+      } catch {
+        // Mantém o último valor; a próxima atualização tenta de novo.
+      }
+      try {
+        const { count: unread } = await client
+          .from('messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('receiver_id', userId)
+          .eq('is_read', false)
+        setUnreadMessagesCount(unread ?? 0)
+      } catch {
+        // Mantém o último valor; a próxima atualização tenta de novo.
+      }
+    }
+    async function loadNotificationsCount() {
+      try {
+        const seenKey = `ea-notifications-seen-${userId}`
+        const seen = localStorage.getItem(seenKey)
+        if (!seen) {
+          // Primeira vez: a bolinha só conta o que chegar daqui para frente.
+          localStorage.setItem(seenKey, new Date().toISOString())
+          setNotificationsCount(0)
+          return
+        }
+        const items = await fetchNotifications(userId)
+        setNotificationsCount(items.filter((item) => item.at > seen).length)
+      } catch {
+        // Mantém o último valor; a próxima atualização tenta de novo.
+      }
+    }
+    void loadBadgeCounts()
+    void loadNotificationsCount()
+    const timer = window.setInterval(() => { void loadBadgeCounts(); void loadNotificationsCount() }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [session, tab])
+
+  if (shareToken) return <SharedView token={shareToken} />
+
+  if (!supabaseConfigured) {
+    return (
+      <div className="container">
+        <h1>Escuta <span>Autoral</span></h1>
+        <div className="card">
+          <h2>Falta configurar o Supabase</h2>
+          <p>Crie um arquivo <code>.env</code> com <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> (veja o <code>.env.example</code>) e rode o <code>supabase/schema.sql</code> no seu projeto. Instruções completas no README.md.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (loading) return <div className="container"><p>Carregando...</p></div>
+  if (!session || !supabase) return <AuthScreen />
+
+  return (
+    <div className="container">
+      <header className="top">
+        <div className="brand">🎧 Escuta <span>Autoral</span></div>
+        <div className="row">
+          <span className="muted">{profile?.display_name || 'Você'}</span>
+          {profile?.is_admin && <span className="badge ok">Administrador</span>}
+          <button
+            type="button"
+            className="avatar-notifications"
+            title="Notificações"
+            aria-label={notificationsCount > 0 ? `Notificações (${notificationsCount} novas)` : 'Notificações'}
+            onClick={() => {
+              localStorage.setItem(`ea-notifications-seen-${session.user.id}`, new Date().toISOString())
+              setNotificationsCount(0)
+              goTab('notifications')
+            }}
+          >
+            {profile?.avatar_url ? (
+              <img className="avatar-sm" src={resolveImageUrl('avatars', profile.avatar_url) ?? ''} alt={profile.display_name} />
+            ) : (
+              <span className="avatar-sm demo-avatar-fallback">
+                {(profile?.display_name ?? '?').slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            {notificationsCount > 0 && (
+              <span className="tab-badge">{notificationsCount > 99 ? '99+' : notificationsCount}</span>
+            )}
+          </button>
+          <button className="secondary" onClick={() => void handleSignOut()}>Sair</button>
+        </div>
+      </header>
+      {adminReturn && session.user.id !== adminReturn.admin_id && (
+        <div className="demo-banner" role="status">
+          <span>
+            Você está usando o perfil demo <strong>{adminReturn.demo_name}</strong>
+            {adminReturn.demo_username ? ` (@${adminReturn.demo_username})` : ''}. Para os outros usuários, ele
+            aparece como um perfil normal, sem selo.
+          </span>
+          <button type="button" disabled={returningToAdmin} onClick={() => void handleReturnToAdmin()}>
+            {returningToAdmin ? 'Voltando...' : 'Voltar para minha conta'}
+          </button>
+          {returnError && <span className="demo-banner-error">{returnError}</span>}
+        </div>
+      )}
+      <nav className="tabs">
+        <button className={tab === 'feed' ? 'active' : ''} onClick={() => goTab('feed')}>Feed</button>
+        <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
+        <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
+        <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
+        <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
+          Amigos
+          {pendingFriendRequestsCount > 0 && (
+            <span className="tab-badge" title={`${pendingFriendRequestsCount} pedido(s) de amizade aguardando sua resposta`}>{pendingFriendRequestsCount > 99 ? '99+' : pendingFriendRequestsCount}</span>
+          )}
+        </button>
+        <button className={tab === 'chat' ? 'active' : ''} onClick={() => goTab('chat')}>
+          Conversas
+          {unreadMessagesCount > 0 && (
+            <span className="tab-badge" title={`${unreadMessagesCount} mensagem(ns) não lida(s)`}>{unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}</span>
+          )}
+        </button>
+        <button className={tab === 'profile' ? 'active' : ''} onClick={() => goTab('profile')}>Perfil</button>
+        {profile?.is_admin && (
+          <button className={tab === 'moderation' ? 'active' : ''} onClick={() => goTab('moderation')}>Moderação</button>
+        )}
+        {profile?.is_admin && (
+          <button className={tab === 'demo-profiles' ? 'active' : ''} onClick={() => goTab('demo-profiles')}>Perfis demo</button>
+        )}
+      </nav>
+      {viewingProfileId ? (
+        <UserProfile
+          userId={session.user.id}
+          profileId={viewingProfileId}
+          onBack={() => setViewingProfileId(null)}
+          onOpenChat={(id) => { setViewingProfileId(null); setChatTargetId(id); setTab('chat') }}
+        />
+      ) : (
+        <>
+          {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
+          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
+          {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
+          {tab === 'galleries' && <MyGalleries userId={session.user.id} />}
+          {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
+          {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
+          {tab === 'friends' && (
+            <Friends
+              userId={session.user.id}
+              onViewProfile={setViewingProfileId}
+              onOpenChat={(id) => { setChatTargetId(id); setTab('chat') }}
+            />
+          )}
+          {tab === 'chat' && <Chat key={chatTargetId ?? 'chat'} userId={session.user.id} initialSelectedId={chatTargetId} onViewProfile={setViewingProfileId} />}
+          {tab === 'profile' && profile && (
+            <ProfileTab
+              profile={profile}
+              onSaved={(saved) =>
+                setProfile((previous) =>
+                  previous
+                    ? { ...previous, ...saved, is_admin: previous.is_admin }
+                    : saved,
+                )
+              }
+            />
+          )}
+          {tab === 'moderation' && profile?.is_admin && <Moderation />}
+          {tab === 'demo-profiles' && profile?.is_admin && (
+            <DemoProfiles adminName={profile.display_name} onEntered={() => goTab('galleries')} />
+          )}
+          {tab === 'profile' && !profile && <p className="muted">Carregando perfil... (se ele não aparecer, verifique se o schema.sql foi rodado, incluindo o trigger de criação de perfil).</p>}
+        </>
+      )}
+    </div>
+  )
+}

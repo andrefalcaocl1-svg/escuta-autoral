@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://escuta-autoral.vercel.app/sitemap.xml

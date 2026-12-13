@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { fileExt, resolveImageUrl, supabase } from '../lib/supabase'
+import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
+
+export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+  const [name, setName] = useState(profile.display_name)
+  const [bio, setBio] = useState(profile.bio)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    setSaving(true)
+    try {
+      if (!supabase) throw new Error('Supabase não configurado.')
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({
+          display_name: name.trim(),
+          bio: bio.trim(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.id)
+        .select(PROFILE_PUBLIC_COLUMNS)
+        .single()
+      if (error) throw error
+      onSaved(data as Profile)
+      setInfo('Perfil atualizado.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function uploadAvatar(file: File) {
+    setError('')
+    setUploading(true)
+    try {
+      if (!supabase) throw new Error('Supabase não configurado.')
+      const path = `${profile.id}/avatar-${Date.now()}.${fileExt(file.name)}`
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+      if (upErr) throw upErr
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: path, updated_at: new Date().toISOString() })
+        .eq('id', profile.id)
+        .select(PROFILE_PUBLIC_COLUMNS)
+        .single()
+      if (error) throw error
+      onSaved(data as Profile)
+      setInfo('Foto de perfil atualizada.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar a foto.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function removeAvatar() {
+    setError('')
+    try {
+      if (!supabase) throw new Error('Supabase não configurado.')
+      if (profile.avatar_url) await supabase.storage.from('avatars').remove([profile.avatar_url])
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: null, updated_at: new Date().toISOString() })
+        .eq('id', profile.id)
+        .select(PROFILE_PUBLIC_COLUMNS)
+        .single()
+      if (error) throw error
+      onSaved(data as Profile)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao remover a foto.')
+    }
+  }
+
+  const avatarSrc = resolveImageUrl('avatars', profile.avatar_url)
+
+  return (
+    <div className="card">
+      <h2>Meu perfil</h2>
+      <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
+      {error && <div className="error">{error}</div>}
+      {info && <div className="notice">{info}</div>}
+      <div className="row">
+        {avatarSrc ? <img className="avatar" src={avatarSrc} alt="Foto de perfil" /> : <div className="avatar" />}
+        <div>
+          <label>Foto de perfil</label>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploading}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) void uploadAvatar(f)
+            }}
+          />
+          {profile.avatar_url && (
+            <button className="secondary" onClick={() => void removeAvatar()}>Remover foto</button>
+          )}
+        </div>
+      </div>
+      <form onSubmit={save}>
+        <label>Nome ou nome artístico</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
+        <label>Descrição</label>
+        <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Ex.: MPB autoral do Rio — voz, violão e canções próprias. Shows e parcerias por DM." />
+        <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar perfil'}</button>
+      </form>
+    </div>
+  )
+}

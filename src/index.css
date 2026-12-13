@@ -1,0 +1,101 @@
+:root { color-scheme: dark; --bg: #0f0f14; --card: #1a1a22; --card2: #23232e; --text: #f2f2f5; --muted: #a5a5b3; --accent: #f0b429; --accent2: #b45309; --danger: #ef4444; --ok: #22c55e; --border: #2e2e3a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+a { color: var(--accent); }
+button { cursor: pointer; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 15px; background: var(--accent2); color: #fff; }
+button.secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+button.danger { background: var(--danger); }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea, select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 15px; margin: 6px 0 12px; }
+label { font-size: 13px; color: var(--muted); display: block; }
+.container { max-width: 920px; margin: 0 auto; padding: 20px 16px 80px; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-size: 24px; font-weight: 800; }
+.brand span { color: var(--accent); }
+nav.tabs { display: flex; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+nav.tabs button { background: var(--card); color: var(--text); border: 1px solid var(--border); position: relative; }
+nav.tabs button.active { background: var(--accent2); border-color: var(--accent2); }
+/* Sininho: bolinha vermelha com o número em cima do botão (Pedidos e
+   Conversas). Só aparece quando o número é maior que zero. */
+.tab-badge { position: absolute; top: -8px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; border: 2px solid var(--bg); pointer-events: none; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.muted { color: var(--muted); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; cursor: pointer; display: block; }
+/* Miniatura de vídeo: primeiro quadro com ícone de play e duração. */
+.media-thumb { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; cursor: pointer; background: #000; }
+.media-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; padding-left: 3px; pointer-events: none; }
+.video-duration { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.75); color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 999px; pointer-events: none; }
+.avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--card2); }
+.avatar-sm { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--card2); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: var(--card2); border: 1px solid var(--border); }
+.badge.ok { background: #14532d; border-color: #166534; }
+.badge.warn { background: #713f12; border-color: #854d0e; }
+.badge.bad { background: #7f1d1d; border-color: #991b1b; }
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.lightbox img { max-width: 100%; max-height: 85vh; border-radius: 12px; }
+.lightbox video { max-width: 100%; max-height: 85vh; border-radius: 12px; background: #000; }
+.lightbox button { position: absolute; top: 16px; right: 16px; }
+.lightbox-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; }
+.lightbox-inner img { max-height: 78vh; }
+.lightbox-inner video { max-height: 78vh; }
+.lightbox-inner .reactions { justify-content: center; }
+.lightbox-inner button { position: static; }
+.reactions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.reaction-btn { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 15px; line-height: 1.4; }
+.reaction-btn:hover { border-color: var(--accent); }
+.reaction-btn.active { background: var(--accent2); border-color: var(--accent); }
+.reaction-btn:disabled { opacity: .6; }
+.error { background: #7f1d1d; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; }
+.notice { background: #14532d; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; }
+.chat-layout { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+@media (min-width: 700px) { .chat-layout { grid-template-columns: 280px 1fr; } }
+.chat-list { display: flex; flex-direction: column; gap: 8px; }
+.chat-list-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); color: var(--text); border: 1px solid var(--border); text-align: left; }
+.chat-list-item.active { border-color: var(--accent); }
+.chat-view { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.chat-messages { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; max-height: 420px; overflow-y: auto; }
+.chat-msg { max-width: 80%; background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; align-self: flex-start; overflow-wrap: anywhere; }
+.chat-msg.mine { align-self: flex-end; background: var(--accent2); border-color: var(--accent2); }
+
+
+/* Página "Perfis demo" (só o administrador vê) e aviso de retorno. */
+.demo-banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #3b0764; border: 1px solid var(--accent2); border-radius: 12px; padding: 12px 14px; margin-top: 16px; font-size: 14px; }
+.demo-banner-error { color: #fecaca; flex-basis: 100%; }
+.demo-avatar-fallback { display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); flex: 0 0 auto; }
+
+.avatar-notifications { position: relative; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; display: inline-flex; }
+.avatar-notifications .avatar-sm { display: block; }
+
+.lightbox-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 60; width: 48px; height: 72px; border-radius: 12px; background: rgba(20, 20, 30, .55); border: 1px solid var(--border); color: #fff; font-size: 36px; line-height: 1; cursor: pointer; }
+.lightbox-arrow-prev { left: 10px; }
+.lightbox-arrow-next { right: 10px; }
+.lightbox-arrow:hover { background: rgba(20, 20, 30, .85); }
+
+/* Celular: sem setinhas (passa deslizando o dedo) e foto centrada,
+   sem ficar colada no topo. As setas ficam só em telas maiores. */
+.lightbox-inner .lightbox-arrow { position: fixed; }
+@media (max-width: 700px) {
+  .lightbox-arrow { display: none; }
+  .lightbox { padding: 12px; }
+  .lightbox-inner img, .lightbox-inner video { max-height: 68vh; }
+}
+
+/* Player do álbum (Escuta Autoral): toca todas as faixas em sequência. */
+.album-player { border-color: var(--accent2); }
+.album-player-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.album-cover { width: 64px; height: 64px; flex: 0 0 auto; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(135deg, var(--accent2), #451a03); border: 1px solid var(--border); }
+.album-player-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.album-play { font-size: 16px; font-weight: 700; padding: 12px 22px; }
+.album-progress { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 13px; }
+.album-progress input[type='range'] { flex: 1; width: auto; margin: 0; accent-color: var(--accent); }
+.track-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.track { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.track.active { border-color: var(--accent); }
+.track-main { flex: 1; min-width: 180px; display: flex; gap: 12px; align-items: center; background: none; border: none; color: var(--text); text-align: left; padding: 4px; font-size: 15px; }
+.track-number { width: 28px; text-align: center; color: var(--accent); font-weight: 700; flex: 0 0 auto; }
+.track-title { flex: 1; overflow-wrap: anywhere; }
+.track-actions { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.track-actions .reactions { margin-top: 0; }

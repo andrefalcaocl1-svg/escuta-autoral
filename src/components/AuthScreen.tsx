@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+export default function AuthScreen() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    setLoading(true)
+    try {
+      if (!supabase) throw new Error('Supabase não configurado.')
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: name.trim() || email.split('@')[0] } },
+        })
+        if (error) throw error
+        if (data.user) {
+          try {
+            await supabase.from('profiles').upsert(
+              { id: data.user.id, email, display_name: name.trim() || email.split('@')[0] },
+              { onConflict: 'id', ignoreDuplicates: true },
+            )
+          } catch {
+            // Ignora: o trigger handle_new_user cria o perfil.
+          }
+        }
+        setInfo('Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, confirme o e-mail antes de entrar. Caso contrário, você já pode entrar.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) throw error
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao entrar.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="container" style={{ maxWidth: 520 }}>
+      <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
+      <p className="muted">
+        A rede dos músicos independentes: crie seu álbum, suba suas músicas e ouça o trabalho
+        de outros artistas no player. Feed, comunidades, amigos e conversas — e notícias e
+        eventos da cena independente toda semana.
+      </p>
+      <div className="card">
+        <h2>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h2>
+        {error && <div className="error">{error}</div>}
+        {info && <div className="notice">{info}</div>}
+        <form onSubmit={submit}>
+          {mode === 'signup' && (
+            <>
+              <label>Seu nome ou nome artístico</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ex.: Ana Silva" />
+            </>
+          )}
+          <label>E-mail</label>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="voce@email.com" />
+          <label>Senha</label>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="Mínimo 6 caracteres" />
+          <button type="submit" disabled={loading} style={{ width: '100%' }}>
+            {loading ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar minha conta'}
+          </button>
+        </form>
+        <p style={{ textAlign: 'center' }}>
+          <button className="secondary" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
+            {mode === 'login' ? 'Ainda não tenho conta — criar conta' : 'Já tenho conta — entrar'}
+          </button>
+        </p>
+      </div>
+      <p className="muted" style={{ textAlign: 'center', fontSize: 14 }}>
+        <a href="/como-funciona.html">Como funciona</a>
+        {' · '}
+        <a href="/noticias.html">Notícias</a>
+        {' · '}
+        <a href="/eventos.html">Eventos</a>
+        {' · '}
+        <a href="/casas-de-show.html">Casas de show</a>
+        {' · '}
+        <a href="/musica-independente.html">Música independente</a>
+      </p>
+    </div>
+  )
+}
