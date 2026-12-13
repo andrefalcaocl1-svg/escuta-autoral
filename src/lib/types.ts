@@ -51,6 +51,8 @@ export interface Gallery {
   is_private: boolean
   /** Caminho da imagem da capa no Storage (null = sem capa). */
   cover_path?: string | null
+  /** Ano do álbum (ex.: 2026), preenchido pelo dono. */
+  release_year?: number | null
   /** null = álbum pessoal; com valor = álbum dentro de uma comunidade. */
   community_id: string | null
   created_at: string
@@ -129,6 +131,7 @@ export interface DiscoverGallery {
   community_id: string | null
   community_name: string | null
   cover_path?: string | null
+  release_year?: number | null
 }
 
 export interface Share {

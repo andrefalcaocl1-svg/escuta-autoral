@@ -98,6 +98,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
       community_id: g.community_id,
       community_name: selected?.name ?? null,
       cover_path: g.cover_path ?? null,
+      release_year: g.release_year ?? null,
     }))
     setItems([...mineAsDiscover, ...fromOthers])
   }
@@ -221,7 +222,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
     return (
       <div>
         <button className="secondary" onClick={() => { setOpenGallery(null); if (selected) void loadCommunityGalleries(selected.id) }}>← Voltar para a comunidade</button>
-        <h2>{openGallery.title}</h2>
+        <h2>{openGallery.title}{openGallery.release_year ? ` (${openGallery.release_year})` : ''}</h2>
         <p className="muted">{openGallery.description}</p>
         {openGallery.owner_id === userId && (
           <>
@@ -336,7 +337,7 @@ export default function Communities({ userId, onViewProfile }: { userId: string;
               >
                 <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
                 <div>
-                  <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
+                  <strong>{item.title}</strong>{item.release_year ? <span className="muted"> ({item.release_year})</span> : ''} <span className="badge ok">🌐 Público</span>
                   <div className="muted">de {item.owner_name}{item.owner_bio ? ` — ${item.owner_bio}` : ''}</div>
                 </div>
               </button>

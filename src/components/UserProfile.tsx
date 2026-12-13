@@ -6,6 +6,7 @@ import AlbumPlayer from './AlbumPlayer'
 import AlbumLikeButton from './AlbumLikeButton'
 import { AlbumCoverImage } from './AlbumCover'
 import YoutubeVideos from './YoutubeVideos'
+import ProfilePhotos from './ProfilePhotos'
 import ReportButton from './ReportButton'
 import {
   blockUser,
@@ -216,6 +217,7 @@ export default function UserProfile({
             </p>
           ) : (
             <>
+              <ProfilePhotos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               <YoutubeVideos profileId={profile.id} ownerName={profile.display_name || 'Usuário'} />
               <h2>Álbuns de {profile.display_name || 'Usuário'}</h2>
               <p className="muted">Os álbuns são públicos: ouça o álbum inteiro e curta os que você gostar.</p>
@@ -226,7 +228,7 @@ export default function UserProfile({
                   <div key={item.gallery_id} className="card">
                     <div className="row" style={{ alignItems: 'center', gap: 12 }}>
                       <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
-                      <strong>{item.title}</strong>
+                      <strong>{item.title}</strong>{item.release_year ? <span className="muted"> ({item.release_year})</span> : ''}
                     </div> <span className="badge ok">🌐 Público</span>
                     {item.description && <p className="muted">{item.description}</p>}
                     <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>

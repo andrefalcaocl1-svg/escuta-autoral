@@ -82,6 +82,7 @@ function ShareManager({ gallery }: { gallery: Gallery }) {
 
 function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: Gallery; userId: string; onBack: () => void }) {
   const [gallery, setGallery] = useState(initialGallery)
+  const [year, setYear] = useState(initialGallery.release_year ? String(initialGallery.release_year) : '')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [error, setError] = useState('')
 
@@ -118,11 +119,24 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
   return (
     <div>
       <button className="secondary" onClick={onBack}>← Voltar para meus álbuns</button>
-      <h2>🎧 {gallery.title}</h2>
+      <h2>🎧 {gallery.title}{gallery.release_year ? ` (${gallery.release_year})` : ''}</h2>
       <p className="muted">{gallery.description || 'Sem descrição.'} · 🌐 Público — qualquer pessoa logada ouve e pode curtir.</p>
       {error && <div className="error">{error}</div>}
       <div style={{ marginBottom: 10 }}>
         <AlbumLikeButton albumId={gallery.id} userId={userId} />
+      </div>
+      <div className="card">
+        <label>Ano do álbum</label>
+        <div className="row">
+          <input type="number" min={1900} max={2100} value={year} onChange={(e) => setYear(e.target.value)} placeholder="Ex.: 2026" style={{ maxWidth: 160 }} />
+          <button type="button" onClick={() => void (async () => {
+            if (!supabase) return
+            const release_year = year ? Number(year) : null
+            const { error } = await supabase.from('galleries').update({ release_year }).eq('id', gallery.id)
+            if (error) setError(error.message)
+            else setGallery({ ...gallery, release_year })
+          })()}>Salvar ano</button>
+        </div>
       </div>
       <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
       <PhotoUpload gallery={gallery} onUploaded={load} />
@@ -146,6 +160,7 @@ export default function MyGalleries({ userId }: { userId: string }) {
   const [selected, setSelected] = useState<Gallery | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [year, setYear] = useState('')
   const [error, setError] = useState('')
   // Comunidades de que sou membro — dá para criar o álbum dentro de uma
   // delas (só membros criam álbum numa comunidade; o RLS garante isso).
@@ -170,10 +185,11 @@ export default function MyGalleries({ userId }: { userId: string }) {
     setError('')
     try {
       if (!supabase) throw new Error('Supabase não configurado.')
-      const { error } = await supabase.from('galleries').insert({ owner_id: userId, title: title.trim(), description: description.trim(), is_private: false, community_id: communityId || null })
+      const { error } = await supabase.from('galleries').insert({ owner_id: userId, title: title.trim(), description: description.trim(), is_private: false, community_id: communityId || null, release_year: year ? Number(year) : null })
       if (error) throw error
       setTitle('')
       setDescription('')
+      setYear('')
       setCommunityId('')
       await load()
     } catch (err) {
@@ -209,6 +225,8 @@ export default function MyGalleries({ userId }: { userId: string }) {
           <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Ex.: Retrato" />
           <label>Descrição</label>
           <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="O que tem nesso álbum?" />
+          <label>Ano do álbum</label>
+          <input type="number" min={1900} max={2100} value={year} onChange={(e) => setYear(e.target.value)} placeholder="Ex.: 2026" />
           <label>Comunidade (opcional — só as que você é membro)</label>
           <select value={communityId} onChange={(e) => setCommunityId(e.target.value)}>
             <option value="">Nenhuma — álbum pessoal</option>
@@ -228,7 +246,7 @@ export default function MyGalleries({ userId }: { userId: string }) {
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <AlbumCoverImage coverPath={g.cover_path} title={g.title} size={72} />
               <div style={{ flex: 1 }}>
-                <strong>{g.title}</strong> <span className="badge ok">🌐 Público</span>
+                <strong>{g.title}</strong>{g.release_year ? <span className="muted"> ({g.release_year})</span> : ''} <span className="badge ok">🌐 Público</span>
                 {g.community_id && communityNames[g.community_id] && (
                   <span className="badge" style={{ marginLeft: 6 }}>Comunidade: {communityNames[g.community_id]}</span>
                 )}

@@ -33,7 +33,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
     return (
       <div>
         <button className="secondary" onClick={() => setOpenGallery(null)}>← Voltar para Descobrir</button>
-        <h2>{openGallery.title}</h2>
+        <h2>{openGallery.title}{openGallery.release_year ? ` (${openGallery.release_year})` : ''}</h2>
         <p className="muted">{openGallery.description}</p>
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
           <AlbumLikeButton albumId={openGallery.id} userId={userId} />
@@ -63,7 +63,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
             >
               <AlbumCoverImage coverPath={item.cover_path} title={item.title} size={64} />
               <div>
-                <strong>{item.title}</strong> <span className="badge ok">🌐 Público</span>
+                <strong>{item.title}</strong>{item.release_year ? <span className="muted"> ({item.release_year})</span> : ''} <span className="badge ok">🌐 Público</span>
                 {item.community_name && <span className="badge" style={{ marginLeft: 6 }}>{item.community_name}</span>}
                 <div className="muted">de {item.owner_name}{item.owner_bio ? ` — ${item.owner_bio}` : ''}</div>
               </div>
