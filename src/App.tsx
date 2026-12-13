@@ -20,6 +20,7 @@ import DemoProfiles from './components/DemoProfiles'
 import SharedView from './components/SharedView'
 import Notifications from './components/Notifications'
 import Onboarding from './components/Onboarding'
+import InstallApp from './components/InstallApp'
 
 type Tab = 'feed' | 'galleries' | 'discover' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
@@ -348,6 +349,7 @@ export default function App() {
         />
       ) : (
         <>
+          {tab === 'feed' && <InstallApp />}
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
           {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
