@@ -4,6 +4,12 @@
 alter table public.photos add column if not exists track_order integer;
 alter table public.galleries add column if not exists cover_path text;
 
+-- Permite o dono atualizar as próprias faixas (mudar a ordem).
+drop policy if exists "photos_update_own" on public.photos;
+create policy "photos_update_own" on public.photos
+  for update to authenticated using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
 
 drop function if exists public.discover_galleries();
 create function public.discover_galleries()

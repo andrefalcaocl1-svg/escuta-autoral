@@ -674,6 +674,12 @@ create policy "photos_insert_gallery_owner" on public.photos
     and exists (select 1 from public.galleries g where g.id = gallery_id and g.owner_id = auth.uid())
   );
 
+-- Atualizar a própria faixa (ex.: mudar a ordem arrastando).
+drop policy if exists "photos_update_own" on public.photos;
+create policy "photos_update_own" on public.photos
+  for update to authenticated using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
 drop policy if exists "photos_delete_own" on public.photos;
 create policy "photos_delete_own" on public.photos
   for delete to authenticated using (owner_id = auth.uid());
