@@ -34,12 +34,15 @@ export default function Onboarding({
     if (!supabase || dismissed) return
     const client = supabase
     void (async () => {
-      const [{ data: galleries }, { count: friendsCount }, { count: feedCount }] = await Promise.all([
+      const isContractor = profile.account_type === 'contractor'
+      const [{ data: galleries }, { count: friendsCount }, { count: feedCount }, { count: profilePhotosCount }] = await Promise.all([
         client.from('galleries').select('id').eq('owner_id', profile.id),
         client.from('friendships').select('id', { count: 'exact', head: true })
           .or(`requester_id.eq.${profile.id},addressee_id.eq.${profile.id}`).eq('status', 'accepted'),
         client.from('feed_posts').select('id', { count: 'exact', head: true })
           .eq('author_id', profile.id).eq('kind', 'post'),
+        client.from('profile_photos').select('id', { count: 'exact', head: true })
+          .eq('user_id', profile.id),
       ])
       const galleryIds = ((galleries as { id: string }[]) ?? []).map((g) => g.id)
       let photosCount = 0
@@ -48,7 +51,14 @@ export default function Onboarding({
           .select('id', { count: 'exact', head: true }).in('gallery_id', galleryIds)
         photosCount = count ?? 0
       }
-      setSteps([
+      setSteps(isContractor ? [
+        { key: 'avatar', label: 'Coloque a foto ou logo da casa', hint: 'Assim os músicos reconhecem seu espaço', tab: 'profile', done: Boolean(profile.avatar_url) },
+        { key: 'bio', label: 'Escreva uma descrição da casa', hint: 'Que tipo de show rola aí, dias e clima do espaço', tab: 'profile', done: Boolean(profile.bio?.trim()) },
+        { key: 'ficha', label: 'Preencha a ficha do espaço', hint: 'Tipo de espaço, bairro, cidade, capacidade e estilos que procura', tab: 'profile', done: Boolean(profile.venue_type?.trim() && profile.city?.trim()) },
+        { key: 'contato', label: 'Deixe seu contato', hint: 'WhatsApp, Instagram ou e-mail para os músicos falarem com você', tab: 'profile', done: Boolean(profile.whatsapp?.trim() || profile.instagram?.trim() || profile.contact_email?.trim()) },
+        { key: 'fotos', label: 'Suba fotos do espaço', hint: 'Palco, pista e shows que já rolaram', tab: 'profile', done: (profilePhotosCount ?? 0) > 0 },
+        { key: 'feed', label: 'Poste algo no feed', hint: 'Apresente sua casa para os músicos', tab: 'feed', done: (feedCount ?? 0) > 0 },
+      ] : [
         { key: 'avatar', label: 'Coloque uma foto de perfil', hint: 'Assim as pessoas te reconhecem', tab: 'profile', done: Boolean(profile.avatar_url) },
         { key: 'bio', label: 'Escreva uma descrição', hint: 'Seu estilo, sua cidade, seu som', tab: 'profile', done: Boolean(profile.bio?.trim()) },
         { key: 'album', label: 'Crie seu primeiro álbum', hint: 'Ele é público para todo mundo logado', tab: 'galleries', done: galleryIds.length > 0 },
