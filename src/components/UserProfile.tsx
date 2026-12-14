@@ -52,6 +52,48 @@ export default function UserProfile({
 
   const isOwn = profileId === userId
 
+  // Casa convida produtor/empresário para a equipe (participar do perfil da casa).
+  async function inviteProducerToHouse() {
+    if (!supabase || !profile) return
+    setError(''); setInfo('')
+    const { data: me } = await supabase.from('profiles').select('display_name, city').eq('id', userId).single()
+    let { data: team } = await supabase.from('projects').select('id, name')
+      .eq('owner_id', userId).eq('kind', 'venue').limit(1).maybeSingle()
+    if (!team) {
+      const { data: created, error } = await supabase.from('projects').insert({
+        owner_id: userId, kind: 'venue',
+        name: (me as { display_name?: string })?.display_name || 'Minha casa',
+        description: 'Equipe da casa', city: (me as { city?: string })?.city || '',
+      }).select('id, name').single()
+      if (error) { setError(error.message); return }
+      team = created
+    }
+    const { error } = await supabase.from('project_members').insert({
+      project_id: (team as { id: string }).id, user_id: profile.id,
+      role: 'member', status: 'pending', source: 'invite',
+    })
+    if (error) setError(error.message.includes('duplicate') ? 'Esse produtor/empresário já foi convidado ou já faz parte da equipe.' : error.message)
+    else setInfo(`Solicitação enviada para ${profile.display_name}! Aceitando, ele passa a participar do perfil da casa, igual a uma banda: postar, administrar e conversar no chat da equipe.`)
+  }
+
+  // Produtor/empresário pede para produzir os eventos da casa e participar do perfil dela.
+  async function requestProduceHouse() {
+    if (!supabase || !profile) return
+    setError(''); setInfo('')
+    const { data: team } = await supabase.from('projects').select('id, name')
+      .eq('owner_id', profile.id).eq('kind', 'venue').limit(1).maybeSingle()
+    if (!team) {
+      setError('Esta casa ainda não criou a equipe dela. Fale com ela pelo contato do perfil e peça para criar em 🎸 Projetos → equipe da casa.')
+      return
+    }
+    const { error } = await supabase.from('project_members').insert({
+      project_id: (team as { id: string }).id, user_id: userId,
+      role: 'member', status: 'pending', source: 'request',
+    })
+    if (error) setError(error.message.includes('duplicate') ? 'Você já pediu ou já faz parte da equipe desta casa.' : error.message)
+    else setInfo(`Solicitação enviada para ${profile.display_name}! A casa vai ser avisada e, aceitando, você passa a participar do perfil dela, igual a uma banda.`)
+  }
+
   async function load() {
     if (!supabase) return
     const { data: prof } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', profileId).single()
@@ -191,6 +233,22 @@ export default function UserProfile({
                   </div>
                 )}
                 {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
+                {!isOwn && viewerType === 'contractor' && profile.account_type === 'producer' && (
+                  <div style={{ marginTop: 12 }}>
+                    <button type="button" onClick={() => void inviteProducerToHouse()}>
+                      🎛️ Convidar para produzir os eventos da casa
+                    </button>
+                    <p className="muted">Aceitando, ele participa do perfil da casa junto com você, igual à participação numa banda.</p>
+                  </div>
+                )}
+                {!isOwn && viewerType === 'producer' && profile.account_type === 'contractor' && (
+                  <div style={{ marginTop: 12 }}>
+                    <button type="button" onClick={() => void requestProduceHouse()}>
+                      🎛️ Quero produzir os eventos desta casa
+                    </button>
+                    <p className="muted">A casa recebe sua solicitação e, aceitando, você participa do perfil dela junto com a equipe, igual à participação numa banda.</p>
+                  </div>
+                )}
                 {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
                   <div style={{ marginTop: 12 }}>
                     {!inviteOpen ? (
