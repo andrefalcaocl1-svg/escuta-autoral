@@ -350,7 +350,13 @@ export default function Projects({
     const count = members.filter((m) => m.project_id === p.id && m.status === 'accepted').length + 1
     return (
       <section className="card" key={p.id}>
-        <h3 style={{ marginTop: 0 }}>{p.kind === 'venue' ? '🏠' : '🎸'} {p.name}</h3>
+        <h3 style={{ marginTop: 0 }}>
+          <button type="button" onClick={() => onViewProfile(p.owner_id)}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'left' }}
+            title={`Ver perfil de ${p.name}`}>
+            {p.kind === 'venue' ? '🏠' : '🎸'} {p.name}
+          </button>
+        </h3>
         <p className="muted">
           {p.kind === 'venue' ? 'Equipe da casa de show' : 'Projeto artístico'}
           {p.city ? ` · 📍 ${p.city}` : ''} · {count} participante{count === 1 ? '' : 's'}
