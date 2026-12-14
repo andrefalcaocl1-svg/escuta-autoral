@@ -59,6 +59,7 @@ export default function Projects({
   const [tracksByAlbum, setTracksByAlbum] = useState<Record<string, Photo[]>>({})
   const [albumTitle, setAlbumTitle] = useState('')
   const [ownerNames, setOwnerNames] = useState<Record<string, string>>({})
+  const [seeking, setSeeking] = useState<boolean | null>(null)
   const [postText, setPostText] = useState('')
 
   const load = useCallback(async () => {
@@ -350,7 +351,7 @@ export default function Projects({
           {p.kind === 'venue' ? 'Equipe da casa de show' : 'Projeto artístico'}
           {p.city ? ` · 📍 ${p.city}` : ''} · {count} participante{count === 1 ? '' : 's'}
         </p>
-        {p.description && <p>{p.description}</p>}
+        {p.description && <p>{p.description.replace('[procurando-produtor]', '').trim()}</p>}
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {mine.includes(p) && (
             <button type="button" onClick={() => onEnterProject(p)}>🔀 Usar a conta de {p.name}</button>
@@ -359,6 +360,32 @@ export default function Projects({
         </div>
       </section>
     )
+  }
+
+  const myTeam = projects.find((p) => p.owner_id === userId && p.kind === 'venue')
+  const isSeeking = seeking ?? Boolean(myTeam && (myTeam.description ?? '').includes('[procurando-produtor]'))
+
+  async function setSeekingProducer(value: boolean) {
+    if (!supabase) return
+    setSeeking(value); setError('')
+    const marker = '[procurando-produtor]'
+    if (myTeam) {
+      const desc = (myTeam.description ?? '').replace(marker, '').trim()
+      const { error } = await supabase.from('projects')
+        .update({ description: value ? `${marker} ${desc}`.trim() : desc }).eq('id', myTeam.id)
+      if (error) setError(error.message)
+      else void load()
+    } else if (value) {
+      const { data: me } = await supabase.from('profiles').select('display_name, city').eq('id', userId).single()
+      const { error } = await supabase.from('projects').insert({
+        owner_id: userId, kind: 'venue',
+        name: (me as { display_name?: string })?.display_name || 'Minha casa',
+        description: `${marker} Equipe da casa`,
+        city: (me as { city?: string })?.city || '',
+      })
+      if (error) setError(error.message)
+      else void load()
+    }
   }
 
   return (
@@ -383,37 +410,55 @@ export default function Projects({
       {mine.map(projectCard)}
       {others.length > 0 && <h3>Descobrir projetos</h3>}
       {others.map(projectCard)}
-      <section className="card">
-        <h2 style={{ marginTop: 0 }}>🎸 Projetos</h2>
-        <p className="muted">
-          Bandas, projetos solo com músicos e equipes de casa de show. Membros administram o
-          perfil juntos, postam como o projeto e conversam no chat do grupo.
-        </p>
-        {accountType !== 'producer' ? (
-          <>
-            <h3>{accountType === 'contractor' ? 'Criar a equipe da sua casa' : 'Criar um projeto artístico'}</h3>
-            <input value={name} onChange={(e) => setName(e.target.value)}
-              placeholder={accountType === 'contractor' ? 'Nome da casa (ex.: Casa do Rock)' : 'Nome da banda/projeto (ex.: Mr Severin)'} />
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)}
-              placeholder="Sobre o projeto" />
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Cidade" />
-              <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Estilos" />
-            </div>
-            <button type="button" onClick={() => void createProject()}>Criar projeto</button>
-            <p className="muted">
-              {accountType === 'contractor'
-                ? 'Na equipe da casa só entram produtores/empresários, junto com você.'
-                : 'Depois de criar, convide outros artistas e produtores/empresários para participar.'}
-            </p>
-          </>
-        ) : (
+      {accountType === 'contractor' ? (
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>🎛️ Produtor/empresário da casa</h2>
           <p className="muted">
-            Como produtor/empresário, você participa de projetos de banda e de equipes de casa de show:
-            peça para entrar num projeto abaixo ou aceite um convite.
+            Você está procurando um produtor/empresário para produzir os eventos da casa
+            e participar do perfil dela junto com você?
           </p>
-        )}
-      </section>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button type="button" className={isSeeking ? '' : 'secondary'}
+              onClick={() => void setSeekingProducer(true)}>✅ Sim, estou procurando</button>
+            <button type="button" className={!isSeeking ? '' : 'secondary'}
+              onClick={() => void setSeekingProducer(false)}>Não estou procurando</button>
+          </div>
+          <p className="muted">
+            {isSeeking
+              ? 'Sua casa aparece para os produtores/empresários como procurando produtor. Eles podem mandar solicitação e você aceita em Meus projetos.'
+              : 'Mesmo assim, produtores/empresários sempre veem o botão para solicitar produzir os eventos da sua casa.'}
+          </p>
+        </section>
+      ) : (
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>🎸 Projetos</h2>
+          <p className="muted">
+            Bandas e projetos solo com músicos. Membros administram o
+            perfil juntos, postam como o projeto e conversam no chat do grupo.
+          </p>
+          {accountType !== 'producer' ? (
+            <>
+              <h3>Criar um projeto artístico</h3>
+              <input value={name} onChange={(e) => setName(e.target.value)}
+                placeholder="Nome da banda/projeto (ex.: Mr Severin)" />
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+                placeholder="Sobre o projeto" />
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Cidade" />
+                <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Estilos" />
+              </div>
+              <button type="button" onClick={() => void createProject()}>Criar projeto</button>
+              <p className="muted">Depois de criar, convide outros artistas e produtores/empresários para participar.</p>
+            </>
+          ) : (
+            <p className="muted">
+              Como produtor/empresário, você participa de projetos de banda e das casas de show:
+              peça para entrar num projeto ou aceite um convite. Nas casas, o botão
+              “Quero produzir os eventos desta casa” aparece no perfil delas.
+            </p>
+          )}
+        </section>
+      )}
 
       {projects.length === 0 && <p className="muted">Nenhum projeto ainda. Crie o primeiro!</p>}
     </div>
