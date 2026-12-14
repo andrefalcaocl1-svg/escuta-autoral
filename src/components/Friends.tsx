@@ -11,6 +11,7 @@ import {
 } from '../lib/friends'
 import { PROFILE_PUBLIC_COLUMNS, type Friendship, type Profile, type UserBlock } from '../lib/types'
 import UserChip from './UserChip'
+import HouseProducerButton from './HouseProducerButton'
 
 /**
  * Aba Amigos: pedidos de amizade recebidos/enviados, lista de amigos
@@ -106,7 +107,11 @@ export default function Friends({
           subtitle={[profile.bio, note].filter(Boolean).join(' · ') || undefined}
           onViewProfile={onViewProfile}
         />
-        <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>{actions}</div>
+        <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+          {actions}
+          <HouseProducerButton userId={userId} profileId={profile.id}
+            profileName={profile.display_name || 'Usuário'} profileType={profile.account_type} />
+        </div>
       </div>
     )
   }
