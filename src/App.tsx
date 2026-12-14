@@ -34,6 +34,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   // Perfil de outra pessoa aberto (a partir do Descobrir ou do Chat).
   const [viewingProfileId, setViewingProfileId] = useState<string | null>(null)
+  const [viewingProjectId, setViewingProjectId] = useState<string | null>(null)
   // Pessoa com quem abrir o chat ao trocar para a aba Conversas.
   const [chatTargetId, setChatTargetId] = useState<string | null>(null)
   // Sininho: quantos pedidos pendentes (para mim, como dono) e quantas
@@ -426,10 +427,10 @@ export default function App() {
         <>
           {tab === 'feed' && <InstallApp userId={session.user.id} />}
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
-          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} actingProject={actingProject} />}
+          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} onViewProject={(id) => { setViewingProjectId(id); goTab('projects') }} actingProject={actingProject} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
           {tab === 'galleries' && (profile?.account_type === 'artist' || actingProject?.kind === 'artist') && <MyGalleries userId={session.user.id} project={actingProject?.kind === 'artist' ? actingProject : null} />}
-          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} onEnterProject={(project) => { setActingProject(project); goTab('feed') }} />}
+          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} onEnterProject={(project) => { setActingProject(project); goTab('feed') }} initialProfileProjectId={viewingProjectId} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}

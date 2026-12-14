@@ -37,12 +37,13 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 export default function Projects({
-  userId, accountType, onViewProfile, onEnterProject,
+  userId, accountType, onViewProfile, onEnterProject, initialProfileProjectId,
 }: {
   userId: string
   accountType: 'artist' | 'contractor' | 'producer'
   onViewProfile: (id: string) => void
   onEnterProject: (project: Project) => void
+  initialProfileProjectId?: string | null
 }) {
   const [projects, setProjects] = useState<Project[]>([])
   const [members, setMembers] = useState<Member[]>([])
@@ -63,7 +64,7 @@ export default function Projects({
   const [ownerNames, setOwnerNames] = useState<Record<string, string>>({})
   const [seeking, setSeeking] = useState<boolean | null>(null)
   const [showProducers, setShowProducers] = useState(false)
-  const [profileProjectId, setProfileProjectId] = useState<string | null>(null)
+  const [profileProjectId, setProfileProjectId] = useState<string | null>(initialProfileProjectId ?? null)
   const [profileAlbums, setProfileAlbums] = useState<Gallery[]>([])
   const [producers, setProducers] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null; city: string | null; styles: string | null }[]>([])
   const [postText, setPostText] = useState('')
@@ -98,6 +99,13 @@ export default function Projects({
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!initialProfileProjectId || !supabase) return
+    setProfileProjectId(initialProfileProjectId)
+    void supabase.from('galleries').select('*').eq('project_id', initialProfileProjectId)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => setProfileAlbums((data as Gallery[]) ?? []))
+  }, [initialProfileProjectId])
 
   const open = projects.find((p) => p.id === openId) ?? null
   const myMembership = open ? members.find((m) => m.project_id === open.id && m.user_id === userId) : undefined

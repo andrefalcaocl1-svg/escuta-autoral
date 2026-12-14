@@ -59,11 +59,13 @@ export default function Feed({
   userId,
   isAdmin,
   onViewProfile,
+  onViewProject,
   actingProject,
 }: {
   userId: string
   isAdmin: boolean
   onViewProfile: (id: string) => void
+  onViewProject?: (projectId: string) => void
   actingProject?: { id: string; name: string } | null
 }) {
   const [items, setItems] = useState<FeedItem[]>([])
@@ -354,7 +356,9 @@ export default function Feed({
                 name={item.post.projectName ?? item.post.author?.display_name ?? 'Usuário'}
                 avatarUrl={item.post.projectName ? item.post.projectAvatar : item.post.author?.avatar_url}
                 avatarBucket={item.post.projectName ? 'album-tracks' : 'avatars'}
-                onViewProfile={onViewProfile}
+                onViewProfile={item.post.project_id && onViewProject
+                  ? () => onViewProject(item.post.project_id!)
+                  : onViewProfile}
               />
               <div>
                 <span className="muted">· {timeAgo(item.post.created_at)}{item.post.projectName && item.post.author ? ` · postado por ${item.post.author.display_name}` : ''}</span>
