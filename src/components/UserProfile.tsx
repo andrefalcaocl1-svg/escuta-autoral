@@ -193,7 +193,7 @@ export default function UserProfile({
                 <h2 style={{ margin: 0 }}>{profile.display_name || 'Usuário'}</h2>
                 <p style={{ margin: '4px 0 0' }}>
                   <span className="badge ok">
-                    {profile.account_type === 'contractor' ? '🎧 Contratante' : profile.account_type === 'producer' ? '🎛️ Produtor/empresário' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
+                    {profile.account_type === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}{profile.is_verified ? ' ✓ Verificado' : ''}
                   </span>
                   {profile.venue_type && <span className="muted"> {profile.venue_type}</span>}
                 </p>
@@ -232,24 +232,7 @@ export default function UserProfile({
                     )}
                   </div>
                 )}
-                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}
-                {!isOwn && viewerType === 'contractor' && profile.account_type === 'producer' && (
-                  <div style={{ marginTop: 12 }}>
-                    <button type="button" onClick={() => void inviteProducerToHouse()}>
-                      🎛️ Convidar para produzir os eventos da casa
-                    </button>
-                    <p className="muted">Aceitando, ele participa do perfil da casa junto com você, igual à participação numa banda.</p>
-                  </div>
-                )}
-                {!isOwn && viewerType === 'producer' && profile.account_type === 'contractor' && (
-                  <div style={{ marginTop: 12 }}>
-                    <button type="button" onClick={() => void requestProduceHouse()}>
-                      🎛️ Quero produzir os eventos desta casa
-                    </button>
-                    <p className="muted">A casa recebe sua solicitação e, aceitando, você participa do perfil dela junto com a equipe, igual à participação numa banda.</p>
-                  </div>
-                )}
-                {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
                   <div style={{ marginTop: 12 }}>
                     {!inviteOpen ? (
                       <button type="button" onClick={() => setInviteOpen(true)}>📣 Convidar para um show</button>

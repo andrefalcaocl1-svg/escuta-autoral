@@ -112,7 +112,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
   return (
     <>
     <div className="card">
-      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : accountType === 'producer' ? '🎛️ Produtor/empresário' : '🎤 Artista'}</h2>
+      <h2>Meu perfil {accountType === 'contractor' ? '🎧 Contratante' : '🎤 Artista'}</h2>
       <p className="muted">Sua foto, seu nome artístico e sua descrição aparecem para os outros músicos e ouvintes da rede.</p>
       {error && <div className="error">{error}</div>}
       {info && <div className="notice">{info}</div>}
@@ -139,7 +139,6 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <div className="row">
           <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>🎤 Artista / músico</button>
           <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>🎧 Contratante / casa de show</button>
-          <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>🎛️ Produtor/empresário</button>
         </div>
         <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome ou nome artístico'}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -177,13 +176,6 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
               <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} style={{ width: 'auto' }} />
               Disponível para shows (apareço na busca dos contratantes)
             </label>
-          </>
-        )}
-        {accountType === 'producer' && (
-          <>
-            <label>Estilos com que você trabalha</label>
-            <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, rock, samba" />
-            <p className="muted">Como produtor/empresário, você participa de projetos de banda e de equipes de casa na aba Projetos — peça para entrar ou aceite um convite.</p>
           </>
         )}
         <label>WhatsApp para contato</label>

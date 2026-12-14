@@ -11,7 +11,6 @@ import {
 } from '../lib/friends'
 import { PROFILE_PUBLIC_COLUMNS, type Friendship, type Profile, type UserBlock } from '../lib/types'
 import UserChip from './UserChip'
-import HouseProducerButton from './HouseProducerButton'
 
 /**
  * Aba Amigos: pedidos de amizade recebidos/enviados, lista de amigos
@@ -34,7 +33,7 @@ export default function Friends({
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
-  const [typeFilter, setTypeFilter] = useState<'all' | 'artist' | 'producer' | 'contractor'>('all')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'artist' | 'contractor'>('all')
 
   async function load() {
     if (!supabase) return
@@ -109,8 +108,6 @@ export default function Friends({
         />
         <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           {actions}
-          <HouseProducerButton userId={userId} profileId={profile.id}
-            profileName={profile.display_name || 'Usuário'} profileType={profile.account_type} />
         </div>
       </div>
     )
@@ -198,7 +195,6 @@ export default function Friends({
       <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
         <button type="button" className={typeFilter === 'all' ? '' : 'secondary'} onClick={() => setTypeFilter('all')}>Todos</button>
         <button type="button" className={typeFilter === 'artist' ? '' : 'secondary'} onClick={() => setTypeFilter('artist')}>🎤 Artista</button>
-        <button type="button" className={typeFilter === 'producer' ? '' : 'secondary'} onClick={() => setTypeFilter('producer')}>🎛️ Produtor/empresário</button>
         <button type="button" className={typeFilter === 'contractor' ? '' : 'secondary'} onClick={() => setTypeFilter('contractor')}>🎧 Casa de show</button>
       </div>
       {suggestions.length === 0 ? (

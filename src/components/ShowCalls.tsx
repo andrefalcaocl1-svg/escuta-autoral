@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import UserChip from './UserChip'
 import ConfirmedShows, { loadConfirmedShows, type ConfirmedShow } from './ConfirmedShows'
-import HouseProducerButton from './HouseProducerButton'
 
 interface ShowCall {
   id: string
@@ -407,7 +406,7 @@ export default function ShowCalls({
         </>
       )}
 
-      {(accountType === 'artist' || accountType === 'producer') && (
+      {accountType === 'artist' && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>🔎 Buscar contratantes</h3>
           <input value={searchContractorCity} onChange={(e) => setSearchContractorCity(e.target.value)}
@@ -426,8 +425,6 @@ export default function ShowCalls({
                   </div>
                 </div>
                 <span className="row" style={{ flexWrap: 'wrap' }}>
-                  <HouseProducerButton userId={userId} profileId={contractor.id}
-                    profileName={contractor.display_name} profileType="contractor" />
                   <button type="button" className="secondary" onClick={() => onViewProfile(contractor.id)}>
                     Ver perfil e contato
                   </button>

@@ -57,14 +57,12 @@ export default function AuthScreen() {
     <div className="container" style={{ maxWidth: 520 }}>
       <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
       <p className="muted">
-        Onde músicos independentes encontram quem contrata — e onde bandas, casas e
-        produtores/empresários trabalham juntos.
+        Onde músicos independentes encontram quem contrata — e onde bandas e casas trabalham juntas.
       </p>
       <p className="muted">
         Monte seu álbum com player e seja ouvido de verdade. Candidate-se às chamadas de show,
         receba convites das casas e feche datas com agenda e avaliações. Tem banda ou projeto?
         Crie uma conta compartilhada para postar, lançar álbuns e conversar em grupo.
-        É produtor/empresário? Entre para os projetos e ajude a cuidar da carreira e da programação.
       </p>
       <p className="muted">
         Grátis, direto do celular: instale como aplicativo e receba notificações quando chamarem você.
@@ -84,15 +82,10 @@ export default function AuthScreen() {
                 <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>
                   🎧 Contratante / casa de show
                 </button>
-                <button type="button" className={accountType === 'producer' ? '' : 'secondary'} onClick={() => setAccountType('producer')}>
-                  🎛️ Produtor/empresário
-                </button>
               </div>
               <p className="muted">
                 {accountType === 'artist'
                   ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Quer inscrever uma banda? Primeiro crie seu perfil individual aqui; depois, lá dentro do aplicativo, na aba 🎸 Projetos, você cria o perfil da banda e convida os outros integrantes.'
-                  : accountType === 'producer'
-                    ? 'Produtor/empresário artístico ou de evento: participe de projetos de banda e de equipes de casa de show, postando e administrando junto com eles.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
               <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Seu nome ou nome artístico'}</label>
