@@ -346,6 +346,8 @@ export default function Projects({
   const mine = projects.filter((p) => p.owner_id === userId
     || members.some((m) => m.project_id === p.id && m.user_id === userId && m.status === 'accepted'))
   const invites = members.filter((m) => m.user_id === userId && m.status === 'pending' && m.source === 'invite')
+  const requestsToMe = members.filter((m) => m.status === 'pending' && m.source === 'request'
+    && projects.some((p) => p.id === m.project_id && p.owner_id === userId))
   const others = projects.filter((p) => !mine.includes(p))
 
   function projectCard(p: Project) {
@@ -487,6 +489,31 @@ export default function Projects({
   return (
     <div>
       {error && <p className="error">{error}</p>}
+      {requestsToMe.length > 0 && (
+        <section className="card">
+          <h3 style={{ marginTop: 0 }}>🙋 Pedidos para participar</h3>
+          {requestsToMe.map((m) => {
+            const project = projects.find((p) => p.id === m.project_id)
+            return (
+              <div key={m.id} style={{ marginBottom: 12 }}>
+                <p style={{ margin: '0 0 8px' }}>
+                  <button type="button" className="secondary" onClick={() => onViewProfile(m.user_id)}>{m.name}</button>{' '}
+                  <span className="muted">
+                    {TYPE_LABEL[m.account_type ?? ''] ?? ''} quer{' '}
+                    {project?.kind === 'venue'
+                      ? `produzir os eventos de ${project.name} e participar do perfil da casa`
+                      : `participar de ${project?.name ?? 'seu projeto'}`}
+                  </span>
+                </p>
+                <div className="row" style={{ flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => void accept(m)}>✅ Aceitar</button>
+                  <button type="button" className="secondary" onClick={() => void removeMember(m)}>Recusar</button>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
       {invites.length > 0 && (
         <section className="card">
           <h3 style={{ marginTop: 0 }}>📩 Convites para você</h3>
