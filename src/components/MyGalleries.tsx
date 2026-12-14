@@ -163,7 +163,7 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
         onReorderTracks={reorderTracks}
       />
       <details className="card">
-        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>⚙️ Configurações do álbum (ano, comunidade, projeto)</summary>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>⚙️ Configurações do álbum (ano e comunidade)</summary>
         <div style={{ marginTop: 12 }}>
       <div className="card">
         <label>Ano do álbum</label>
@@ -202,32 +202,6 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
         </div>
         {myCommunities.length === 0 && (
           <p className="muted">Você ainda não participa de nenhuma comunidade — entre em uma na aba Comunidades.</p>
-        )}
-      </div>
-      <div className="card">
-        <label>Projeto deste álbum</label>
-        <p className="muted">Ligue o álbum a um projeto/banda seu — ele passa a aparecer no perfil do projeto.</p>
-        {projectInfo && <div className="notice">{projectInfo}</div>}
-        <div className="row">
-          <select value={projectChoice} onChange={(e) => setProjectChoice(e.target.value)} style={{ flex: 1 }}>
-            <option value="">Sem projeto (álbum pessoal)</option>
-            {myProjects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-          <button type="button" onClick={() => void (async () => {
-            if (!supabase) return
-            const project_id = projectChoice || null
-            const { error } = await supabase.from('galleries').update({ project_id }).eq('id', gallery.id)
-            if (error) setError(error.message)
-            else {
-              setGallery({ ...gallery, project_id })
-              setProjectInfo(project_id ? 'Álbum ligado ao projeto! Ele já aparece no perfil dele.' : 'Álbum desligado do projeto.')
-            }
-          })()}>Salvar projeto</button>
-        </div>
-        {myProjects.length === 0 && (
-          <p className="muted">Você ainda não tem projeto — crie um na aba 🎸 Projetos.</p>
         )}
       </div>
         </div>

@@ -115,30 +115,7 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
       .eq('is_read', false)
   }
 
-  async function loadGroups() {
-    if (!supabase) return
-    const [{ data: owned }, { data: memberships }] = await Promise.all([
-      supabase.from('projects').select('id, name, kind').eq('owner_id', userId),
-      supabase.from('project_members').select('project_id').eq('user_id', userId).eq('status', 'accepted'),
-    ])
-    const memberIds = ((memberships as { project_id: string }[]) ?? []).map((m) => m.project_id)
-    const { data: memberProjects } = memberIds.length
-      ? await supabase.from('projects').select('id, name, kind').in('id', memberIds)
-      : { data: [] }
-    const all = [...((owned as typeof groups) ?? []), ...((memberProjects as typeof groups) ?? [])]
-    const unique = [...new Map(all.map((g) => [g.id, g])).values()]
-    if (unique.length) {
-      const { data: lastMsgs } = await supabase.from('project_messages')
-        .select('project_id, body, created_at').in('project_id', unique.map((g) => g.id))
-        .order('created_at', { ascending: false }).limit(100)
-      for (const g of unique) {
-        const last = ((lastMsgs as { project_id: string; body: string; created_at: string }[]) ?? [])
-          .find((m) => m.project_id === g.id)
-        if (last) { g.last = last.body; g.lastAt = last.created_at }
-      }
-    }
-    setGroups(unique)
-  }
+  async function loadGroups() { setGroups([]) }
 
   async function loadGroupMessages(projectId: string) {
     if (!supabase) return

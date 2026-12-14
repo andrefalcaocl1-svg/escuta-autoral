@@ -57,12 +57,11 @@ export default function AuthScreen() {
     <div className="container" style={{ maxWidth: 520 }}>
       <h1>🎧 Escuta <span style={{ color: 'var(--accent)' }}>Autoral</span></h1>
       <p className="muted">
-        Onde músicos independentes encontram quem contrata — e onde bandas e casas trabalham juntas.
+        Onde músicos independentes encontram quem contrata.
       </p>
       <p className="muted">
         Monte seu álbum com player e seja ouvido de verdade. Candidate-se às chamadas de show,
-        receba convites das casas e feche datas com agenda e avaliações. Tem banda ou projeto?
-        Crie uma conta compartilhada para postar, lançar álbuns e conversar em grupo.
+        receba convites das casas e feche datas com agenda e avaliações.
       </p>
       <p className="muted">
         Grátis, direto do celular: instale como aplicativo e receba notificações quando chamarem você.

@@ -66,30 +66,7 @@ export default function App() {
     else localStorage.removeItem('ea-acting-project')
   }, [actingProject, actingRestored])
 
-  // Ao atualizar a página, continua na conta do projeto em uso.
-  useEffect(() => {
-    if (!supabase || !session || actingRestored) return
-    const raw = localStorage.getItem('ea-acting-project')
-    if (!raw) { setActingRestored(true); return }
-    let projectId = ''
-    try { projectId = (JSON.parse(raw) as { id: string }).id } catch { projectId = '' }
-    if (!projectId) { setActingRestored(true); return }
-    void (async () => {
-      const { data } = await supabase.from('projects').select('*').eq('id', projectId).single()
-      if (data) {
-        const project = data as Project
-        if (project.owner_id === session.user.id) setActingProject(project)
-        else {
-          const { data: member } = await supabase.from('project_members')
-            .select('id').eq('project_id', projectId).eq('user_id', session.user.id)
-            .eq('status', 'accepted').maybeSingle()
-          if (member) setActingProject(project)
-          else localStorage.removeItem('ea-acting-project')
-        }
-      }
-      setActingRestored(true)
-    })()
-  }, [session, actingRestored])
+  useEffect(() => { localStorage.removeItem('ea-acting-project'); setActingRestored(true) }, [])
 
   useEffect(() => {
     setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
@@ -393,7 +370,6 @@ export default function App() {
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
-        <button className={tab === 'projects' ? 'active' : ''} onClick={() => goTab('projects')}>🎸 Projetos</button>
         <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
@@ -427,10 +403,9 @@ export default function App() {
         <>
           {tab === 'feed' && <InstallApp userId={session.user.id} />}
           {tab === 'feed' && profile && <Onboarding profile={profile} onGoTab={goTab} />}
-          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} onViewProject={(id) => { setViewingProjectId(id); goTab('projects') }} actingProject={actingProject} />}
+          {tab === 'feed' && <Feed userId={session.user.id} isAdmin={Boolean(profile?.is_admin)} onViewProfile={setViewingProfileId} actingProject={null} />}
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
-          {tab === 'galleries' && (profile?.account_type === 'artist' || actingProject?.kind === 'artist') && <MyGalleries userId={session.user.id} project={actingProject?.kind === 'artist' ? actingProject : null} />}
-          {tab === 'projects' && profile && <Projects userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} onEnterProject={(project) => { setActingProject(project); goTab('feed') }} initialProfileProjectId={viewingProjectId} />}
+          {tab === 'galleries' && (profile?.account_type === 'artist' || actingProject?.kind === 'artist') && <MyGalleries userId={session.user.id} project={null} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
@@ -442,9 +417,6 @@ export default function App() {
             />
           )}
           {tab === 'chat' && <Chat key={chatTargetId ?? 'chat'} userId={session.user.id} initialSelectedId={chatTargetId} onViewProfile={setViewingProfileId} />}
-          {tab === 'profile' && actingProject && (
-            <ProjectProfile project={actingProject} userId={session.user.id} onSaved={setActingProject} />
-          )}
           {tab === 'profile' && profile && !actingProject && (
             <ProfileTab
               profile={profile}
