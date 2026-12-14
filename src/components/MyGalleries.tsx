@@ -150,6 +150,21 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
         <AlbumLikeButton albumId={gallery.id} userId={userId} />
         <ShareAlbumButton albumId={gallery.id} albumTitle={gallery.title} userId={userId} projectId={gallery.project_id} />
       </div>
+      <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
+      <PhotoUpload gallery={gallery} onUploaded={load} />
+      <AlbumPlayer
+        tracks={photos}
+        userId={userId}
+        albumId={gallery.id}
+        albumTitle={gallery.title}
+        ownerId={gallery.owner_id}
+        onDeleteTrack={deletePhoto}
+        coverPath={gallery.cover_path}
+        onReorderTracks={reorderTracks}
+      />
+      <details className="card">
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>⚙️ Configurações do álbum (ano, comunidade, projeto)</summary>
+        <div style={{ marginTop: 12 }}>
       <div className="card">
         <label>Ano do álbum</label>
         <div className="row">
@@ -215,18 +230,8 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
           <p className="muted">Você ainda não tem projeto — crie um na aba 🎸 Projetos.</p>
         )}
       </div>
-      <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
-      <PhotoUpload gallery={gallery} onUploaded={load} />
-      <AlbumPlayer
-        tracks={photos}
-        userId={userId}
-        albumId={gallery.id}
-        albumTitle={gallery.title}
-        ownerId={gallery.owner_id}
-        onDeleteTrack={deletePhoto}
-        coverPath={gallery.cover_path}
-        onReorderTracks={reorderTracks}
-      />
+        </div>
+      </details>
       <ShareManager gallery={gallery} />
     </div>
   )
