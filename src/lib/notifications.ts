@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { parseActingPrefix } from './acting'
 
 export interface NotificationItem {
   id: string
@@ -201,7 +202,9 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
     for (const msg of ((projectMsgs as { id: string; project_id: string; sender_id: string; body: string; created_at: string }[]) ?? [])) {
       nameIds.add(msg.sender_id)
       items.push({ id: `project-msg-${msg.id}`, icon: '💬', tab: 'chat', at: msg.created_at,
-        text: `{${msg.sender_id}} mandou mensagem no projeto “${projectName.get(msg.project_id) ?? ''}”: ${msg.body.slice(0, 80)}` })
+        text: parseActingPrefix(msg.body).asName
+          ? `${parseActingPrefix(msg.body).asName} mandou mensagem no projeto “${projectName.get(msg.project_id) ?? ''}”: ${parseActingPrefix(msg.body).text.slice(0, 80)}`
+          : `{${msg.sender_id}} mandou mensagem no projeto “${projectName.get(msg.project_id) ?? ''}”: ${msg.body.slice(0, 80)}` })
     }
     for (const r of ((requests as { id: string; project_id: string; user_id: string; created_at: string }[]) ?? [])) {
       nameIds.add(r.user_id)

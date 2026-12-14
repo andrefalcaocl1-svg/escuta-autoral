@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import UserChip from './UserChip'
+import { parseActingPrefix, withActingPrefix } from '../lib/acting'
 import { resolveImageUrl, supabase } from '../lib/supabase'
 import { PROFILE_PUBLIC_COLUMNS, type Friendship, type Message, type Profile } from '../lib/types'
 import { blockUser } from '../lib/friends'
@@ -155,7 +156,7 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
   async function sendGroup() {
     if (!supabase || !selectedGroupId || !groupDraft.trim()) return
     const { error } = await supabase.from('project_messages').insert({
-      project_id: selectedGroupId, sender_id: userId, body: groupDraft.trim().slice(0, 2000),
+      project_id: selectedGroupId, sender_id: userId, body: withActingPrefix(groupDraft.trim()).slice(0, 2000),
     })
     if (error) setError(error.message)
     else { setGroupDraft(''); await loadGroupMessages(selectedGroupId); await loadGroups() }
@@ -204,7 +205,7 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
       const { error } = await supabase.from('messages').insert({
         sender_id: userId,
         receiver_id: selectedId,
-        body: body.slice(0, 2000),
+        body: withActingPrefix(body).slice(0, 2000),
       })
       if (error) throw error
       setDraft('')
@@ -293,7 +294,7 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
                   <p className="muted">Nenhuma mensagem ainda. Escreva a primeira abaixo.</p>
                 ) : groupMessages.map((m) => (
                   <div key={m.id} className={`chat-msg${m.sender_id === userId ? ' mine' : ''}`}>
-                    <div><strong>{m.sender_id === userId ? 'Você' : m.senderName}:</strong> {m.body}</div>
+                    <div><strong>{parseActingPrefix(m.body).asName ?? (m.sender_id === userId ? 'Você' : m.senderName)}:</strong> {parseActingPrefix(m.body).text}</div>
                     <div className="muted" style={{ fontSize: 12 }}>{formatTime(m.created_at)}</div>
                   </div>
                 ))}
@@ -383,7 +384,7 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
                 ) : (
                   messages.map((m) => (
                     <div key={m.id} className={`chat-msg${m.sender_id === userId ? ' mine' : ''}`}>
-                      <div>{m.body}</div>
+                      <div>{parseActingPrefix(m.body).asName ? <><strong>{parseActingPrefix(m.body).asName}:</strong> </> : null}{parseActingPrefix(m.body).text}</div>
                       <div className="muted" style={{ fontSize: 12 }}>{formatTime(m.created_at)}</div>
                     </div>
                   ))
