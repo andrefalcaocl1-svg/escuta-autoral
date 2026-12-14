@@ -87,6 +87,9 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
   const [myCommunities, setMyCommunities] = useState<{ id: string; name: string }[]>([])
   const [communityChoice, setCommunityChoice] = useState(initialGallery.community_id ?? '')
   const [communityInfo, setCommunityInfo] = useState('')
+  const [myProjects, setMyProjects] = useState<{ id: string; name: string }[]>([])
+  const [projectChoice, setProjectChoice] = useState(initialGallery.project_id ?? '')
+  const [projectInfo, setProjectInfo] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [error, setError] = useState('')
 
@@ -101,6 +104,17 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
     ])
     const mine = new Set(((memberships ?? []) as { community_id: string }[]).map((m) => m.community_id))
     setMyCommunities(((allCommunities ?? []) as { id: string; name: string }[]).filter((c) => mine.has(c.id)))
+    const [{ data: ownedProjects }, { data: projectMemberships }] = await Promise.all([
+      supabase.from('projects').select('id, name').eq('owner_id', userId).eq('kind', 'artist'),
+      supabase.from('project_members').select('project_id').eq('user_id', userId).eq('status', 'accepted'),
+    ])
+    const memberIds = ((projectMemberships ?? []) as { project_id: string }[]).map((m) => m.project_id)
+    const { data: memberProjects } = memberIds.length
+      ? await supabase.from('projects').select('id, name').in('id', memberIds).eq('kind', 'artist')
+      : { data: [] }
+    const all = [...((ownedProjects ?? []) as { id: string; name: string }[]),
+      ...((memberProjects ?? []) as { id: string; name: string }[])]
+    setMyProjects([...new Map(all.map((p) => [p.id, p])).values()])
   }
   useEffect(() => { void load() }, [gallery.id])
 
@@ -173,6 +187,32 @@ function GalleryDetail({ gallery: initialGallery, userId, onBack }: { gallery: G
         </div>
         {myCommunities.length === 0 && (
           <p className="muted">Você ainda não participa de nenhuma comunidade — entre em uma na aba Comunidades.</p>
+        )}
+      </div>
+      <div className="card">
+        <label>Projeto deste álbum</label>
+        <p className="muted">Ligue o álbum a um projeto/banda seu — ele passa a aparecer no perfil do projeto.</p>
+        {projectInfo && <div className="notice">{projectInfo}</div>}
+        <div className="row">
+          <select value={projectChoice} onChange={(e) => setProjectChoice(e.target.value)} style={{ flex: 1 }}>
+            <option value="">Sem projeto (álbum pessoal)</option>
+            {myProjects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => void (async () => {
+            if (!supabase) return
+            const project_id = projectChoice || null
+            const { error } = await supabase.from('galleries').update({ project_id }).eq('id', gallery.id)
+            if (error) setError(error.message)
+            else {
+              setGallery({ ...gallery, project_id })
+              setProjectInfo(project_id ? 'Álbum ligado ao projeto! Ele já aparece no perfil dele.' : 'Álbum desligado do projeto.')
+            }
+          })()}>Salvar projeto</button>
+        </div>
+        {myProjects.length === 0 && (
+          <p className="muted">Você ainda não tem projeto — crie um na aba 🎸 Projetos.</p>
         )}
       </div>
       <AlbumCoverUpload gallery={gallery} onChanged={(cover_path) => setGallery({ ...gallery, cover_path })} />
