@@ -3,6 +3,8 @@ import { resolveImageUrl, supabase } from '../lib/supabase'
 import { formatSupabaseError } from '../lib/errors'
 import AlbumPlayer from './AlbumPlayer'
 import PhotoUpload from './PhotoUpload'
+import UserChip from './UserChip'
+import HouseProducerButton from './HouseProducerButton'
 import { sortTracks, type Gallery, type Photo } from '../lib/types'
 
 export interface Project {
@@ -60,6 +62,8 @@ export default function Projects({
   const [albumTitle, setAlbumTitle] = useState('')
   const [ownerNames, setOwnerNames] = useState<Record<string, string>>({})
   const [seeking, setSeeking] = useState<boolean | null>(null)
+  const [showProducers, setShowProducers] = useState(false)
+  const [producers, setProducers] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null; city: string | null; styles: string | null }[]>([])
   const [postText, setPostText] = useState('')
 
   const load = useCallback(async () => {
@@ -365,6 +369,16 @@ export default function Projects({
   const myTeam = projects.find((p) => p.owner_id === userId && p.kind === 'venue')
   const isSeeking = seeking ?? Boolean(myTeam && (myTeam.description ?? '').includes('[procurando-produtor]'))
 
+  async function loadProducers() {
+    if (!supabase) return
+    const { data } = await supabase.from('profiles')
+      .select('id, display_name, avatar_url, bio, city, styles')
+      .eq('account_type', 'producer').neq('id', userId)
+      .order('display_name', { ascending: true })
+    setProducers((data as typeof producers) ?? [])
+    setShowProducers(true)
+  }
+
   async function setSeekingProducer(value: boolean) {
     if (!supabase) return
     setSeeking(value); setError('')
@@ -420,14 +434,38 @@ export default function Projects({
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button type="button" className={isSeeking ? '' : 'secondary'}
               onClick={() => void setSeekingProducer(true)}>✅ Sim, estou procurando</button>
+            {isSeeking && (
+              <button type="button" onClick={() => void loadProducers()}>🔎 Buscar</button>
+            )}
             <button type="button" className={!isSeeking ? '' : 'secondary'}
               onClick={() => void setSeekingProducer(false)}>Não estou procurando</button>
           </div>
           <p className="muted">
             {isSeeking
-              ? 'Sua casa aparece para os produtores/empresários como procurando produtor. Eles podem mandar solicitação e você aceita em Meus projetos.'
+              ? 'Sua casa aparece para os produtores/empresários como procurando produtor. Toque em Buscar para ver todos e convidar quem você quiser.'
               : 'Mesmo assim, produtores/empresários sempre veem o botão para solicitar produzir os eventos da sua casa.'}
           </p>
+          {showProducers && (
+            <>
+              <h3>Produtores/empresários</h3>
+              {producers.length === 0 ? (
+                <p className="muted">Nenhum produtor/empresário cadastrado ainda.</p>
+              ) : producers.map((producer) => (
+                <div key={producer.id} className="card">
+                  <UserChip userId={producer.id} name={producer.display_name || 'Produtor/empresário'}
+                    avatarUrl={producer.avatar_url}
+                    subtitle={[producer.city ? `📍 ${producer.city}` : '', producer.styles ?? '', producer.bio ?? '']
+                      .filter(Boolean).join(' · ') || undefined}
+                    onViewProfile={onViewProfile} />
+                  <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                    <HouseProducerButton userId={userId} profileId={producer.id}
+                      profileName={producer.display_name || 'Produtor/empresário'} profileType="producer" />
+                    <button type="button" className="secondary" onClick={() => onViewProfile(producer.id)}>Ver perfil</button>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </section>
       ) : (
         <section className="card">
