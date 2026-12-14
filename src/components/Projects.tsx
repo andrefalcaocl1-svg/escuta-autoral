@@ -63,6 +63,8 @@ export default function Projects({
   const [ownerNames, setOwnerNames] = useState<Record<string, string>>({})
   const [seeking, setSeeking] = useState<boolean | null>(null)
   const [showProducers, setShowProducers] = useState(false)
+  const [profileProjectId, setProfileProjectId] = useState<string | null>(null)
+  const [profileAlbums, setProfileAlbums] = useState<Gallery[]>([])
   const [producers, setProducers] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null; city: string | null; styles: string | null }[]>([])
   const [postText, setPostText] = useState('')
 
@@ -351,7 +353,7 @@ export default function Projects({
     return (
       <section className="card" key={p.id}>
         <h3 style={{ marginTop: 0 }}>
-          <button type="button" onClick={() => onViewProfile(p.owner_id)}
+          <button type="button" onClick={() => void openProjectProfile(p)}
             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'left' }}
             title={`Ver perfil de ${p.name}`}>
             {p.kind === 'venue' ? '🏠' : '🎸'} {p.name}
@@ -369,6 +371,80 @@ export default function Projects({
           <button type="button" className={mine.includes(p) ? 'secondary' : ''} onClick={() => setOpenId(p.id)}>Abrir projeto</button>
         </div>
       </section>
+    )
+  }
+
+  async function openProjectProfile(project: Project) {
+    setProfileProjectId(project.id)
+    setProfileAlbums([])
+    if (!supabase) return
+    const { data } = await supabase.from('galleries').select('*')
+      .eq('project_id', project.id).order('created_at', { ascending: false })
+    setProfileAlbums((data as Gallery[]) ?? [])
+  }
+
+  const profileProject = projects.find((p) => p.id === profileProjectId) ?? null
+  if (profileProject) {
+    const participants = members.filter((m) => m.project_id === profileProject.id && m.status === 'accepted')
+    return (
+      <div>
+        <button type="button" className="secondary" onClick={() => setProfileProjectId(null)}>← Voltar aos projetos</button>
+        <section className="card" style={{ marginTop: 12 }}>
+          <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+            {profileProject.avatar_path ? (
+              <img className="avatar-lg" src={resolveImageUrl('album-tracks', profileProject.avatar_path) ?? ''} alt={profileProject.name} />
+            ) : (
+              <span className="avatar-lg demo-avatar-fallback">{profileProject.name.slice(0, 1).toUpperCase()}</span>
+            )}
+            <div>
+              <h2 style={{ margin: 0 }}>{profileProject.kind === 'venue' ? '🏠' : '🎸'} {profileProject.name}</h2>
+              <p className="muted" style={{ margin: '4px 0 0' }}>
+                {profileProject.kind === 'venue' ? 'Casa de show' : 'Projeto artístico'}
+                {profileProject.city ? ` · 📍 ${profileProject.city}` : ''}
+                {profileProject.styles ? ` · 🎶 ${profileProject.styles}` : ''}
+              </p>
+            </div>
+          </div>
+          {profileProject.description && (
+            <p>{profileProject.description.replace('[procurando-produtor]', '').trim()}</p>
+          )}
+          <h3>Participantes</h3>
+          <ul>
+            <li>
+              <button type="button" className="secondary" onClick={() => onViewProfile(profileProject.owner_id)}>
+                {ownerNames[profileProject.owner_id] ?? 'Administrador'} <span className="muted">· administrador (quem criou)</span>
+              </button>
+            </li>
+            {participants.map((m) => (
+              <li key={m.id}>
+                <button type="button" className="secondary" onClick={() => onViewProfile(m.user_id)}>{m.name}</button>{' '}
+                <span className="muted">{TYPE_LABEL[m.account_type ?? ''] ?? ''}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => { setProfileProjectId(null); setOpenId(profileProject.id) }}>Abrir projeto</button>
+            {profileProject.kind === 'venue' && (
+              <HouseProducerButton userId={userId} profileId={profileProject.owner_id}
+                profileName={profileProject.name} profileType="contractor" />
+            )}
+          </div>
+        </section>
+        {profileProject.kind === 'artist' && (
+          <>
+            <h3>Álbuns de {profileProject.name}</h3>
+            {profileAlbums.length === 0 ? (
+              <p className="muted">Este projeto ainda não tem álbuns.</p>
+            ) : profileAlbums.map((album) => (
+              <section className="card" key={album.id}>
+                <strong>💿 {album.title}</strong>
+                {album.release_year ? <span className="muted"> ({album.release_year})</span> : ''}
+                {album.description && <p className="muted">{album.description}</p>}
+              </section>
+            ))}
+          </>
+        )}
+      </div>
     )
   }
 
