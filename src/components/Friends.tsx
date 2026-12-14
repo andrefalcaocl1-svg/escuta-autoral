@@ -33,6 +33,7 @@ export default function Friends({
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [typeFilter, setTypeFilter] = useState<'all' | 'artist' | 'producer' | 'contractor'>('all')
 
   async function load() {
     if (!supabase) return
@@ -64,7 +65,8 @@ export default function Friends({
   const outgoing = friendships.filter((f) => f.status === 'pending' && f.requester_id === userId)
   const friends = friendships.filter((f) => f.status === 'accepted')
   const relatedIds = new Set(friendships.map(otherId))
-  const suggestions = profiles.filter((p) => !relatedIds.has(p.id) && !blockedIds.has(p.id))
+  const suggestions = profiles.filter((p) => !relatedIds.has(p.id) && !blockedIds.has(p.id)
+    && (typeFilter === 'all' || (p.account_type ?? 'artist') === typeFilter))
 
   async function act(fn: () => Promise<void>, okMessage: string) {
     if (busy) return
@@ -188,8 +190,14 @@ export default function Friends({
       )}
 
       <h2>Encontrar pessoas</h2>
+      <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
+        <button type="button" className={typeFilter === 'all' ? '' : 'secondary'} onClick={() => setTypeFilter('all')}>Todos</button>
+        <button type="button" className={typeFilter === 'artist' ? '' : 'secondary'} onClick={() => setTypeFilter('artist')}>🎤 Artista</button>
+        <button type="button" className={typeFilter === 'producer' ? '' : 'secondary'} onClick={() => setTypeFilter('producer')}>🎛️ Produtor/empresário</button>
+        <button type="button" className={typeFilter === 'contractor' ? '' : 'secondary'} onClick={() => setTypeFilter('contractor')}>🎧 Casa de show</button>
+      </div>
       {suggestions.length === 0 ? (
-        <p className="muted">Nenhuma pessoa nova para adicionar agora.</p>
+        <p className="muted">Nenhuma pessoa nova desse tipo para adicionar agora.</p>
       ) : (
         suggestions.map((profile) =>
           personRow(profile, (
