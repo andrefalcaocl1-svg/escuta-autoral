@@ -28,6 +28,7 @@ interface Member {
   source: 'invite' | 'request'
   name?: string
   account_type?: string
+  instrument?: string
 }
 
 interface GroupMessage { id: string; sender_id: string; body: string; created_at: string; senderName?: string }
@@ -85,15 +86,16 @@ export default function Projects({
     const ids = [...new Set([...mems.map((m) => m.user_id),
       ...((projRes.data as Project[]) ?? []).map((p) => p.owner_id)])]
     const { data: profiles } = ids.length
-      ? await supabase.from('profiles').select('id, display_name, account_type').in('id', ids)
+      ? await supabase.from('profiles').select('id, display_name, account_type, instrument').in('id', ids)
       : { data: [] }
-    const byId = new Map(((profiles as { id: string; display_name: string; account_type: string }[]) ?? [])
+    const byId = new Map(((profiles as { id: string; display_name: string; account_type: string; instrument?: string }[]) ?? [])
       .map((p) => [p.id, p]))
-    setOwnerNames(Object.fromEntries([...byId.values()].map((p) => [p.id, p.display_name])))
+    setOwnerNames(Object.fromEntries([...byId.values()].map((p) => [p.id, p.instrument ? `${p.display_name} · 🎸 ${p.instrument}` : p.display_name])))
     setMembers(mems.map((m) => ({
       ...m,
       name: byId.get(m.user_id)?.display_name ?? 'Alguém',
       account_type: byId.get(m.user_id)?.account_type,
+      instrument: byId.get(m.user_id)?.instrument,
     })))
     setLoading(false)
   }, [])
@@ -182,8 +184,24 @@ export default function Projects({
     else { setCandidates([]); setInviteSearch(''); await load() }
   }
 
+
+  async function ensureInstrument(): Promise<boolean> {
+    if (!supabase || accountType !== 'artist') return true
+    const { data: me } = await supabase.from('profiles').select('instrument').eq('id', userId).single()
+    if ((me as { instrument?: string })?.instrument?.trim()) return true
+    const answer = window.prompt('O que você toca ou canta neste projeto? (ex.: voz e violão, bateria, baixo, guitarra)')
+    if (!answer?.trim()) {
+      setError('Conta o que você toca ou canta para entrar no projeto.')
+      return false
+    }
+    const { error } = await supabase.from('profiles').update({ instrument: answer.trim() }).eq('id', userId)
+    if (error) { setError(error.message); return false }
+    return true
+  }
+
   async function requestJoin() {
     if (!supabase || !open) return
+    if (!(await ensureInstrument())) return
     const { error: err } = await supabase.from('project_members').insert({
       project_id: open.id, user_id: userId, source: 'request', status: 'pending',
     })
@@ -193,6 +211,7 @@ export default function Projects({
 
   async function accept(member: Member) {
     if (!supabase) return
+    if (member.user_id === userId && !(await ensureInstrument())) return
     const { error: err } = await supabase.from('project_members')
       .update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', member.id)
     if (err) setError(formatSupabaseError(err, 'Erro ao aceitar.'))
@@ -274,7 +293,7 @@ export default function Projects({
               <li key={m.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>
                   <button type="button" className="secondary" onClick={() => onViewProfile(m.user_id)}>{m.name}</button>{' '}
-                  <span className="muted">{TYPE_LABEL[m.account_type ?? ''] ?? ''}{m.role === 'admin' ? ' · administrador' : ''}</span>
+                  <span className="muted">{TYPE_LABEL[m.account_type ?? ''] ?? ''}{m.instrument ? ` · 🎸 ${m.instrument}` : ''}{m.role === 'admin' ? ' · administrador' : ''}</span>
                 </span>
                 {(isAdmin || m.user_id === userId) && (
                   <button type="button" className="secondary" onClick={() => void removeMember(m)}>
@@ -428,7 +447,7 @@ export default function Projects({
             {participants.map((m) => (
               <li key={m.id}>
                 <button type="button" className="secondary" onClick={() => onViewProfile(m.user_id)}>{m.name}</button>{' '}
-                <span className="muted">{TYPE_LABEL[m.account_type ?? ''] ?? ''}</span>
+                <span className="muted">{TYPE_LABEL[m.account_type ?? ''] ?? ''}{m.instrument ? ` · 🎸 ${m.instrument}` : ''}</span>
               </li>
             ))}
           </ul>
