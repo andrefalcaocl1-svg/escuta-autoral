@@ -72,6 +72,7 @@ export default function Feed({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
+  const [link, setLink] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const [posting, setPosting] = useState(false)
   const [expandedAlbums, setExpandedAlbums] = useState<Set<string>>(new Set())
@@ -179,12 +180,14 @@ export default function Feed({
 
   async function publish() {
     if (!supabase || posting) return
-    const rawBody = text.trim()
-    const urlMatch = rawBody.match(/https?:\/\/[^\s]+/i)
-    const linkUrl = urlMatch ? urlMatch[0] : ''
-    const body = linkUrl ? rawBody.replace(linkUrl, '').trim() : rawBody
+    const body = text.trim()
+    const linkUrl = link.trim()
     if (!body && !photo && !linkUrl) {
       setError('Escreva alguma coisa, escolha uma foto ou cole um link.')
+      return
+    }
+    if (linkUrl && !/^https?:\/\//i.test(linkUrl)) {
+      setError('O link precisa começar com http:// ou https://')
       return
     }
     setPosting(true)
@@ -214,6 +217,7 @@ export default function Feed({
       })
       if (insErr) throw insErr
       setText('')
+      setLink('')
       setPhoto(null)
       await load()
     } catch (err) {
@@ -295,9 +299,15 @@ export default function Feed({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={actingProject ? `Postar como ${actingProject.name}... (cole um link do YouTube/Spotify que ele abre aqui)` : 'Compartilhe um lançamento, um show, um bastidor... (cole um link do YouTube/Spotify que ele abre aqui)'}
+          placeholder={actingProject ? `Postar como ${actingProject.name}...` : 'Compartilhe um lançamento, um show, um bastidor...'}
           maxLength={1000}
           rows={3}
+        />
+        <input
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="Link (opcional) — YouTube, Spotify, SoundCloud, Instagram... abre no feed"
+          inputMode="url"
         />
         <label className="muted" style={{ display: 'block', marginBottom: 12 }}>
           Foto (opcional):{' '}
