@@ -90,7 +90,7 @@ export default function AuthScreen() {
               </div>
               <p className="muted">
                 {accountType === 'artist'
-                  ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata.'
+                  ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Quer inscrever uma banda? Primeiro crie seu perfil individual aqui; depois, lá dentro do aplicativo, na aba 🎸 Projetos, você cria o perfil da banda e convida os outros integrantes.'
                   : accountType === 'producer'
                     ? 'Produtor/empresário artístico ou de evento: participe de projetos de banda e de equipes de casa de show, postando e administrando junto com eles.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
