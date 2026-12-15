@@ -47,8 +47,8 @@ export default function ProfileSwitcher({ userId }: { userId: string }) {
       </button>
       {open && (
         <span className="card" style={{
-          position: 'absolute', right: 0, top: 'calc(100% + 8px)', zIndex: 60,
-          minWidth: 220, display: 'block', marginBottom: 0,
+          position: 'fixed', left: 16, right: 16, top: 150, zIndex: 60,
+          maxWidth: 420, margin: '0 auto', display: 'block',
         }}>
           {usingShared && (
             <button type="button" className="secondary" style={{ width: '100%', marginBottom: 8, textAlign: 'left' }}
