@@ -68,7 +68,7 @@ export default function Onboarding({
         { key: 'photos', label: 'Suba suas músicas no álbum', hint: 'Todo mundo logado vai poder ouvir e curtir', tab: 'galleries', done: photosCount > 0 },
         { key: 'friends', label: 'Faça amizades', hint: 'Amigos podem conversar com você', tab: 'friends', done: (friendsCount ?? 0) > 0 },
         { key: 'feed', label: 'Poste algo no feed', hint: 'Apresente-se para a comunidade', tab: 'feed', done: (feedCount ?? 0) > 0 },
-        { key: 'banda', label: 'É de uma banda? Peça para usar o perfil dela', hint: 'Abra o perfil da banda e toque em Pedir para usar este perfil', tab: 'find', done: (bandCount ?? 0) > 0 },
+        { key: 'banda', label: 'É de uma banda? Crie o perfil dela ou peça para usar', hint: 'Na aba Perfil você cria o perfil da banda direto, sem outra conta', tab: 'profile', done: (bandCount ?? 0) > 0 },
       ])
     })()
   }, [profile, dismissed])
