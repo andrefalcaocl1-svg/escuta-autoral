@@ -10,16 +10,20 @@ export default function ProfileAccessButton({ userId, profileId, profileName }: 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
+  const [viewerIsBand, setViewerIsBand] = useState(false)
 
   useEffect(() => {
-    if (!supabase || userId === profileId) return
+    if (!supabase) return
+    void supabase.from('profiles').select('is_band').eq('id', userId).single()
+      .then(({ data }) => setViewerIsBand(Boolean((data as { is_band?: boolean })?.is_band)))
+    if (userId === profileId) return
     void supabase.from('profile_access').select('status')
       .eq('requester_id', userId).eq('target_id', profileId).maybeSingle()
       .then(({ data }) => setStatus((data as { status?: string })?.status === 'accepted' ? 'accepted'
         : (data as { status?: string })?.status === 'pending' ? 'pending' : 'none'))
   }, [userId, profileId])
 
-  if (userId === profileId || status === 'loading') return null
+  if (userId === profileId || status === 'loading' || viewerIsBand) return null
 
   async function request() {
     if (!supabase) return
