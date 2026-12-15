@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import LikersText from './LikersText'
 import AlbumLikeButton from './AlbumLikeButton'
 import PostComments from './PostComments'
 import { resolveImageUrl, supabase } from '../lib/supabase'
@@ -260,8 +261,6 @@ export default function Feed({
 
   function likeButton(key: string, postId: string | null, announcementKey: string | null) {
     const like = likes[key] ?? { count: 0, mine: false, names: [] }
-    const shown = like.names.slice(0, 3)
-    const extra = like.names.length - shown.length
     return (
       <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
@@ -271,11 +270,7 @@ export default function Feed({
         >
           {like.mine ? '❤️' : '🤍'} {like.count > 0 ? like.count : ''}
         </button>
-        {like.names.length > 0 && (
-          <span className="muted" style={{ fontSize: 13 }}>
-            Curtido por {shown.join(', ')}{extra > 0 ? ` e mais ${extra}` : ''}
-          </span>
-        )}
+        <LikersText names={like.names} />
       </span>
     )
   }

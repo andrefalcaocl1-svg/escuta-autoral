@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import LikersText from './LikersText'
 import { supabase } from '../lib/supabase'
 import {
   notifyReactionChanged,
@@ -99,8 +100,6 @@ export default function PhotoReactions({ photoId, userId }: Props) {
 
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
   const mine = myEmoji !== null
-  const shownNames = likerNames.slice(0, 3)
-  const extraNames = likerNames.length - shownNames.length
   return (
     <div className="reactions" onClick={(e) => e.stopPropagation()}>
       <button
@@ -113,11 +112,7 @@ export default function PhotoReactions({ photoId, userId }: Props) {
       >
         {mine ? '❤️' : '🤍'}{total > 0 ? ` ${total}` : ''}
       </button>
-      {likerNames.length > 0 && (
-        <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>
-          Curtido por {shownNames.join(', ')}{extraNames > 0 ? ` e mais ${extraNames}` : ''}
-        </span>
-      )}
+      <LikersText names={likerNames} />
     </div>
   )
 }

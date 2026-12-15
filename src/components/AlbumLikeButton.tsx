@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import LikersText from './LikersText'
 import { supabase } from '../lib/supabase'
 
 const ALBUM_LIKE_CHANGED_EVENT = 'escuta-autoral:album-like-changed'
@@ -87,8 +88,6 @@ export default function AlbumLikeButton({
     }
   }
 
-  const shownNames = likerNames.slice(0, 3)
-  const extraNames = likerNames.length - shownNames.length
   return (
     <span className="row" style={{ flexWrap: 'wrap', gap: 8 }} onClick={(e) => e.stopPropagation()}>
       <button
@@ -102,11 +101,7 @@ export default function AlbumLikeButton({
       >
         {mine ? '❤️' : '🤍'} Curtir álbum{count > 0 ? ` · ${count}` : ''}
       </button>
-      {likerNames.length > 0 && (
-        <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>
-          Curtido por {shownNames.join(', ')}{extraNames > 0 ? ` e mais ${extraNames}` : ''}
-        </span>
-      )}
+      <LikersText names={likerNames} />
     </span>
   )
 }
