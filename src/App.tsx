@@ -31,6 +31,18 @@ import MiniPlayer from './components/MiniPlayer'
 
 type Tab = 'feed' | 'galleries' | 'discover' | 'find' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'analytics' | 'notifications'
 
+// Conta 1 acesso por abertura do aplicativo (para o Analytics do administrador).
+// Sem isso, reabrir já logado não contava — só login novo contava.
+let countedAccessFor: string | null = null
+function countAccess(userId: string) {
+  if (!supabase || countedAccessFor === userId) return
+  countedAccessFor = userId
+  void supabase.from('profiles').select('access_count').eq('id', userId).single()
+    .then(({ data }) => supabase!.from('profiles')
+      .update({ access_count: ((data as { access_count?: number } | null)?.access_count ?? 0) + 1, last_seen_at: new Date().toISOString() })
+      .eq('id', userId))
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -161,11 +173,8 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
       // Ao entrar no aplicativo, sempre cai no Feed.
-      if (event === 'SIGNED_IN' && s?.user && supabase) {
-        void supabase.from('profiles').select('access_count').eq('id', s.user.id).single()
-          .then(({ data }) => supabase!.from('profiles')
-            .update({ access_count: ((data as { access_count?: number })?.access_count ?? 0) + 1, last_seen_at: new Date().toISOString() })
-            .eq('id', s.user.id))
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && s?.user) {
+        countAccess(s.user.id)
       }
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
         setTab('feed')
