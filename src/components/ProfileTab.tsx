@@ -7,6 +7,7 @@ import ProfileAccessRequests from './ProfileAccessRequests'
 import PushCard from './PushCard'
 import CreateBand from './CreateBand'
 import DeleteBand from './DeleteBand'
+import DeleteAccount from './DeleteAccount'
 import CityInput from './CityInput'
 
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
@@ -199,7 +200,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
     {profile.account_type !== 'contractor' && !profile.is_band && <CreateBand />}
     <ProfilePhotos profileId={profile.id} canEdit />
     <YoutubeVideos profileId={profile.id} canEdit />
-    {profile.is_band && <DeleteBand bandId={profile.id} bandName={profile.display_name} />}
+    {profile.is_band ? <DeleteBand bandId={profile.id} bandName={profile.display_name} /> : <DeleteAccount name={profile.display_name} />}
     </>
   )
 }

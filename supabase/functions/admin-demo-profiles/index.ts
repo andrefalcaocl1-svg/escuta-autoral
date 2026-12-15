@@ -258,6 +258,13 @@ Deno.serve(async (req: Request) => {
       return json({ profile: { id: bandId, display_name: name } })
     }
 
+    // Excluir a própria conta de vez (artista ou contratante).
+    if (action === 'delete_account') {
+      const { error } = await admin.auth.admin.deleteUser(userData.user.id)
+      if (error) throw new HttpError(500, 'Não foi possível excluir a conta.')
+      return json({ deleted: true })
+    }
+
     // Excluir o perfil da banda: só quem tem acesso aceito a ela.
     if (action === 'delete_band') {
       const targetId = typeof body.profile_id === 'string' ? body.profile_id : ''
