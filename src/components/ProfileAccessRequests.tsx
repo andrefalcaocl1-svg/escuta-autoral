@@ -38,6 +38,11 @@ export default function ProfileAccessRequests({ userId }: { userId: string }) {
   return (
     <section className="card">
       <h2 style={{ marginTop: 0 }}>🙋 Quem pode usar meu perfil</h2>
+      <p className="muted">
+        Se quem pediu é um integrante da sua banda, aceite: ele passa a poder entrar
+        e usar este perfil (postar, subir álbuns e mexer no perfil como a banda).
+        Se não conhece a pessoa, recuse.
+      </p>
       {error && <p className="error">{error}</p>}
       {rows.map((r) => (
         <div key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 10 }}>
