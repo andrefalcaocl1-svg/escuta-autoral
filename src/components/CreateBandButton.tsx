@@ -26,7 +26,7 @@ export default function CreateBandButton() {
   return (
     <button type="button" className="badge" style={{ cursor: 'pointer' }}
       title="Criar o perfil da sua banda" onClick={() => void create()}>
-      {busy ? '🎸 Criando...' : '🎸 Banda'}
+      {busy ? '🎸 Criando...' : '🎸 Criar banda'}
     </button>
   )
 }
