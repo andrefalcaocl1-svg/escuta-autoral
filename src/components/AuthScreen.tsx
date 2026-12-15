@@ -76,7 +76,7 @@ export default function AuthScreen() {
               <label>Que tipo de conta você quer?</label>
               <div className="row">
                 <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>
-                  🎤 Artista / músico
+                  🎤 Músico/banda
                 </button>
                 <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>
                   🎧 Contratante / casa de show
