@@ -84,7 +84,7 @@ export default function AuthScreen() {
               </div>
               <p className="muted">
                 {accountType === 'artist'
-                  ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Banda entra com o nome da banda — e cada integrante pede para usar o perfil dela.'
+                  ? 'Faça seu perfil de artista para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Dentro do site você pode criar o perfil da sua banda — e cada integrante pede para usar o perfil dela.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
               <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome artístico ou nome da banda'}</label>
