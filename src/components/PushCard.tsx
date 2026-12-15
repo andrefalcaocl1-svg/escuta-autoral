@@ -6,7 +6,7 @@ export default function PushCard({ userId }: { userId: string }) {
   const [state, setState] = useState<'idle' | 'on' | 'off'>(
     () => (pushSupported() && Notification.permission === 'granted' ? 'on' : 'idle'),
   )
-  if (!pushSupported()) return null
+  if (!pushSupported() || state === 'on') return null
   return (
     <section className="card">
       <h2 style={{ marginTop: 0 }}>🔔 Notificações</h2>
