@@ -373,7 +373,7 @@ export default function App() {
       </header>
       {showOnline && profile?.is_admin && (
         <div className="lightbox" style={{ flexDirection: 'column' }} onClick={() => setShowOnline(false)}>
-          <div className="card" style={{ maxWidth: 420, width: '100%', maxHeight: '80vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="card lightbox-inner" style={{ alignItems: 'stretch', maxWidth: 420, width: '100%', maxHeight: '80vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginTop: 0 }}>🟢 Online agora ({onlinePeople?.length ?? 0})</h2>
             {(onlinePeople ?? []).map((person) => (
               <button key={person.id} type="button" className="secondary"
