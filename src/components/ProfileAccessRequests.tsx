@@ -1,0 +1,57 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+interface Row { id: string; requester_id: string; status: string; name: string }
+
+/** Pedidos para usar o meu perfil: aceitar, recusar e tirar acesso. */
+export default function ProfileAccessRequests({ userId }: { userId: string }) {
+  const [rows, setRows] = useState<Row[]>([])
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    if (!supabase) return
+    const { data } = await supabase.from('profile_access').select('id, requester_id, status')
+      .eq('target_id', userId).order('created_at', { ascending: true })
+    const list = (data as { id: string; requester_id: string; status: string }[]) ?? []
+    const ids = list.map((r) => r.requester_id)
+    const { data: profs } = ids.length
+      ? await supabase.from('profiles').select('id, display_name').in('id', ids) : { data: [] }
+    const byId = new Map(((profs as { id: string; display_name: string }[]) ?? []).map((p) => [p.id, p.display_name]))
+    setRows(list.map((r) => ({ ...r, name: byId.get(r.requester_id) ?? 'Usuário' })))
+  }, [userId])
+
+  useEffect(() => { void load() }, [load])
+  if (rows.length === 0) return null
+
+  async function accept(id: string) {
+    if (!supabase) return
+    const { error } = await supabase.from('profile_access')
+      .update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', id)
+    if (error) setError(error.message); else await load()
+  }
+  async function remove(id: string) {
+    if (!supabase) return
+    const { error } = await supabase.from('profile_access').delete().eq('id', id)
+    if (error) setError(error.message); else await load()
+  }
+
+  return (
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>🙋 Quem pode usar meu perfil</h2>
+      {error && <p className="error">{error}</p>}
+      {rows.map((r) => (
+        <div key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 10 }}>
+          <span><strong>{r.name}</strong>{' '}
+            <span className="muted">{r.status === 'accepted' ? 'pode usar seu perfil' : 'pediu para usar seu perfil'}</span>
+          </span>
+          <span className="row">
+            {r.status === 'pending' && <button type="button" onClick={() => void accept(r.id)}>✅ Aceitar</button>}
+            <button type="button" className="secondary" onClick={() => void remove(r.id)}>
+              {r.status === 'accepted' ? 'Tirar acesso' : 'Recusar'}
+            </button>
+          </span>
+        </div>
+      ))}
+    </section>
+  )
+}

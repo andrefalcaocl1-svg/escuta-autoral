@@ -3,6 +3,7 @@ import { fileExt, resolveImageUrl, supabase } from '../lib/supabase'
 import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
 import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
+import ProfileAccessRequests from './ProfileAccessRequests'
 
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState(profile.display_name)
@@ -187,6 +188,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar perfil'}</button>
       </form>
     </div>
+    <ProfileAccessRequests userId={profile.id} />
     <ProfilePhotos profileId={profile.id} canEdit />
     <YoutubeVideos profileId={profile.id} canEdit />
     </>

@@ -6,7 +6,7 @@ export interface NotificationItem {
   icon: string
   text: string
   at: string
-  tab: 'friends' | 'chat' | 'feed' | 'galleries' | 'calls' | 'projects'
+  tab: 'friends' | 'chat' | 'feed' | 'galleries' | 'calls' | 'projects' | 'profile' | 'discover'
 }
 
 /**
@@ -164,6 +164,24 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
         ? `{${invite.artist_id}} aceitou seu convite para tocar. Bom show!`
         : `{${invite.artist_id}} recusou seu convite para tocar`,
     })
+  }
+
+  // Pedidos para usar meu perfil / resposta ao meu pedido.
+  const [{ data: accessIn }, { data: accessOut }] = await Promise.all([
+    client.from('profile_access').select('id, requester_id, status, created_at').eq('target_id', userId).limit(100),
+    client.from('profile_access').select('id, target_id, status, updated_at').eq('requester_id', userId).limit(100),
+  ])
+  for (const r of ((accessIn as { id: string; requester_id: string; status: string; created_at: string }[]) ?? [])) {
+    if (r.status !== 'pending') continue
+    nameIds.add(r.requester_id)
+    items.push({ id: `access-in-${r.id}`, icon: '🙋', tab: 'profile', at: r.created_at,
+      text: `{${r.requester_id}} pediu para usar seu perfil. Aceite ou recuse na aba Perfil.` })
+  }
+  for (const r of ((accessOut as { id: string; target_id: string; status: string; updated_at: string }[]) ?? [])) {
+    if (r.status !== 'accepted') continue
+    nameIds.add(r.target_id)
+    items.push({ id: `access-out-${r.id}`, icon: '✅', tab: 'discover', at: r.updated_at,
+      text: `{${r.target_id}} aceitou seu pedido. Agora você pode usar esse perfil.` })
   }
 
   // Projetos: convite avisa o convidado; pedido avisa o dono do projeto.

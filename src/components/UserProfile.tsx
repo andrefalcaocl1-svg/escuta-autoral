@@ -10,6 +10,7 @@ import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
 import ConfirmedShows from './ConfirmedShows'
 import ReportButton from './ReportButton'
+import ProfileAccessButton from './ProfileAccessButton'
 import {
   blockUser,
   loadRelation,
@@ -232,7 +233,10 @@ export default function UserProfile({
                     )}
                   </div>
                 )}
-                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && profile.account_type === 'artist' && (
+                  <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name} />
+                )}
+                {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
                   <div style={{ marginTop: 12 }}>
                     {!inviteOpen ? (
                       <button type="button" onClick={() => setInviteOpen(true)}>📣 Convidar para um show</button>

@@ -181,3 +181,24 @@ export async function returnToAdmin(): Promise<void> {
   }
   clearAdminReturn()
 }
+
+/** Entra no perfil de outro artista/banda com pedido já aceito pelo dono. */
+export async function enterSharedProfile(profileId: string, myName?: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.')
+  const { data: sessionData } = await supabase.auth.getSession()
+  const mySession = sessionData.session
+  if (!mySession) throw new Error('Entre com a sua conta primeiro.')
+  const data = await invokeDemoAdmin<DemoEnterResponse>({ action: 'enter_shared', profile_id: profileId })
+  if (!data.token_hash) throw new Error('Não foi possível entrar nesse perfil.')
+  const adminReturn: AdminReturn = {
+    admin_id: mySession.user.id,
+    admin_name: myName?.trim() || 'minha conta',
+    access_token: mySession.access_token,
+    refresh_token: mySession.refresh_token,
+    demo_username: data.profile.username ?? '',
+    demo_name: data.profile.display_name,
+  }
+  try { window.sessionStorage.setItem(ADMIN_RETURN_KEY, JSON.stringify(adminReturn)) } catch { /* segue */ }
+  const { error } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash: data.token_hash })
+  if (error) { clearAdminReturn(); throw new Error(`Não foi possível entrar nesse perfil: ${error.message}`) }
+}

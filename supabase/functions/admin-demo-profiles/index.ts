@@ -206,6 +206,32 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 
+    let body: Record<string, unknown> = {}
+    try {
+      body = (await req.json()) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    const action = typeof body.action === 'string' ? body.action : ''
+
+    // Usar o perfil de outro artista/banda: só com pedido aceito pelo dono.
+    if (action === 'enter_shared') {
+      const targetId = typeof body.profile_id === 'string' ? body.profile_id : ''
+      if (!targetId || targetId === userData.user.id) throw new HttpError(400, 'Perfil inválido.')
+      const { data: access } = await admin.from('profile_access').select('id')
+        .eq('requester_id', userData.user.id).eq('target_id', targetId).eq('status', 'accepted').maybeSingle()
+      if (!access) throw new HttpError(403, 'Você ainda não tem permissão para usar esse perfil. Peça e aguarde o dono aceitar.')
+      const { data: target } = await admin.from('profiles')
+        .select('id, username, display_name, bio, avatar_url, created_at, account_type').eq('id', targetId).maybeSingle()
+      if (!target) throw new HttpError(404, 'Perfil não encontrado.')
+      const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(targetId)
+      if (authUserError || !authUser.user?.email) throw new HttpError(500, 'Não foi possível encontrar essa conta.')
+      const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: 'magiclink', email: authUser.user.email })
+      const tokenHash = link?.properties?.hashed_token
+      if (linkError || !tokenHash) throw new HttpError(500, linkError?.message ?? 'Não foi possível gerar a entrada temporária.')
+      return json({ token_hash: tokenHash, type: 'magiclink', profile: publicDemoProfile(target as DemoProfileRow) })
+    }
+
     // Confere no banco, em toda chamada, que quem chamou é administrador.
     const { data: caller, error: callerError } = await admin
       .from('profiles')
@@ -216,14 +242,6 @@ Deno.serve(async (req: Request) => {
     if (!caller || caller.is_admin !== true) {
       throw new HttpError(403, 'Só o administrador pode criar e entrar em perfis de demonstração.')
     }
-
-    let body: Record<string, unknown> = {}
-    try {
-      body = (await req.json()) as Record<string, unknown>
-    } catch {
-      body = {}
-    }
-    const action = typeof body.action === 'string' ? body.action : ''
 
     if (action === 'list') {
       const { data: profiles, error } = await admin

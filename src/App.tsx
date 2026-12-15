@@ -404,9 +404,8 @@ export default function App() {
       {adminReturn && session.user.id !== adminReturn.admin_id && (
         <div className="demo-banner" role="status">
           <span>
-            Você está usando o perfil demo <strong>{adminReturn.demo_name}</strong>
-            {adminReturn.demo_username ? ` (@${adminReturn.demo_username})` : ''}. Para os outros usuários, ele
-            aparece como um perfil normal, sem selo.
+            Você está usando o perfil de <strong>{adminReturn.demo_name}</strong>
+. Posts, álbuns e perfil saem como {adminReturn.demo_name}.
           </span>
           <button type="button" disabled={returningToAdmin} onClick={() => void handleReturnToAdmin()}>
             {returningToAdmin ? 'Voltando...' : 'Voltar para minha conta'}
