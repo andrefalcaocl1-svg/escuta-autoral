@@ -98,6 +98,23 @@ export default function App() {
     setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
   }, [notificationsCount, unreadMessagesCount, pendingFriendRequestsCount])
 
+  // Ao abrir/voltar ao aplicativo, limpa a bolinha se não há nada novo.
+  useEffect(() => {
+    const clear = () => {
+      if (document.visibilityState === 'visible'
+        && notificationsCount + unreadMessagesCount + pendingFriendRequestsCount === 0) {
+        setAppBadge(0)
+      }
+    }
+    clear()
+    document.addEventListener('visibilitychange', clear)
+    window.addEventListener('focus', clear)
+    return () => {
+      document.removeEventListener('visibilitychange', clear)
+      window.removeEventListener('focus', clear)
+    }
+  }, [notificationsCount, unreadMessagesCount, pendingFriendRequestsCount])
+
   function goTab(t: Tab) {
     setTab(t)
     setViewingProfileId(null)
