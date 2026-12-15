@@ -20,6 +20,7 @@ import Feed from './components/Feed'
 import ShowCalls from './components/ShowCalls'
 import Projects, { ProjectProfile, type Project } from './components/Projects'
 import Moderation from './components/Moderation'
+import Analytics from './components/Analytics'
 import DemoProfiles from './components/DemoProfiles'
 import SharedView from './components/SharedView'
 import Notifications from './components/Notifications'
@@ -28,7 +29,7 @@ import InstallApp from './components/InstallApp'
 import { setAppBadge } from './lib/push'
 import MiniPlayer from './components/MiniPlayer'
 
-type Tab = 'feed' | 'galleries' | 'discover' | 'find' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
+type Tab = 'feed' | 'galleries' | 'discover' | 'find' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'analytics' | 'notifications'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -176,7 +177,7 @@ export default function App() {
   // guardada nesta aba para mostrar o botão de voltar.
   useEffect(() => {
     setAdminReturn(getAdminReturn())
-    if (profile && !profile.is_admin && (tab === 'moderation' || tab === 'demo-profiles')) {
+    if (profile && !profile.is_admin && (tab === 'moderation' || tab === 'demo-profiles' || tab === 'analytics')) {
       setTab('feed')
       setViewingProfileId(null)
     }
@@ -474,6 +475,9 @@ export default function App() {
         {profile?.is_admin && (
           <button className={tab === 'demo-profiles' ? 'active' : ''} onClick={() => goTab('demo-profiles')}>Perfis demo</button>
         )}
+        {profile?.is_admin && (
+          <button className={tab === 'analytics' ? 'active' : ''} onClick={() => goTab('analytics')}>📊 Analytics</button>
+        )}
       </nav>
       {viewingProfileId ? (
         <UserProfile
@@ -514,6 +518,7 @@ export default function App() {
             />
           )}
           {tab === 'moderation' && profile?.is_admin && <Moderation />}
+          {tab === 'analytics' && profile?.is_admin && <Analytics />}
           {tab === 'demo-profiles' && profile?.is_admin && (
             <DemoProfiles adminName={profile.display_name} onEntered={() => goTab('galleries')} />
           )}
