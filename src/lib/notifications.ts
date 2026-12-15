@@ -77,18 +77,6 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
     }
   }
 
-  const { data: myComments } = await client.from('feed_comments')
-    .select('id').eq('user_id', userId).limit(200)
-  const myCommentIds = ((myComments as { id: string }[]) ?? []).map((c) => c.id)
-  if (myCommentIds.length) {
-    const { data: commentLikes } = await client.from('feed_comment_likes')
-      .select('id, user_id, created_at').in('comment_id', myCommentIds)
-      .neq('user_id', userId).order('created_at', { ascending: false }).limit(50)
-    for (const l of ((commentLikes as { id: string; user_id: string; created_at: string }[]) ?? [])) {
-      nameIds.add(l.user_id)
-      items.push({ id: `comment-like-${l.id}`, icon: '❤️', tab: 'feed', at: l.created_at, text: `{${l.user_id}} curtiu seu comentário` })
-    }
-  }
   const myGalleryRows = (myGalleries.data as { id: string; title: string }[]) ?? []
   if (myGalleryRows.length) {
     const titleByGallery = new Map(myGalleryRows.map((g) => [g.id, g.title]))
