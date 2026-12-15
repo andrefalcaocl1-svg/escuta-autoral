@@ -360,16 +360,11 @@ export default function Chat({ userId, initialSelectedId, onViewProfile }: { use
                   <p className="muted">Nenhuma mensagem ainda. Escreva a primeira abaixo.</p>
                 ) : (
                   messages.map((m) => (
-                    <div key={m.id} className={`chat-msg${m.sender_id === userId ? ' mine' : ''}`}>
+                    <div key={m.id} className={`chat-msg${m.sender_id === userId ? ' mine' : ''}`}
+                      onContextMenu={(e) => { e.preventDefault(); if (m.sender_id === userId && window.confirm('Apagar esta mensagem para todo mundo?')) void supabase?.from('messages').delete().eq('id', m.id).then(() => setMessages((prev) => prev.filter((x) => x.id !== m.id))) }}
+                      onTouchStart={(e) => { const t = window.setTimeout(() => { if (m.sender_id === userId && window.confirm('Apagar esta mensagem para todo mundo?')) void supabase?.from('messages').delete().eq('id', m.id).then(() => setMessages((prev) => prev.filter((x) => x.id !== m.id))) }, 600); const clear = () => window.clearTimeout(t); e.currentTarget.addEventListener('touchend', clear, { once: true }); e.currentTarget.addEventListener('touchmove', clear, { once: true }) }}>
                       <div>{parseActingPrefix(m.body).asName ? <><strong>{parseActingPrefix(m.body).asName}:</strong> </> : null}{parseActingPrefix(m.body).text}</div>
                       <div className="muted" style={{ fontSize: 12 }}>{formatTime(m.created_at)}
-                        {m.sender_id === userId && (
-                          <button type="button" className="secondary" style={{ marginLeft: 8, padding: '2px 8px', fontSize: 12 }}
-                            title="Apagar mensagem"
-                            onClick={() => { if (window.confirm('Apagar esta mensagem para todo mundo?')) void supabase?.from('messages').delete().eq('id', m.id).then(() => setMessages((prev) => prev.filter((x) => x.id !== m.id))) }}>
-                            🗑️ Apagar
-                          </button>
-                        )}
                       </div>
                     </div>
                   ))
