@@ -101,7 +101,16 @@ export default function App() {
   // Ao abrir/voltar ao aplicativo, limpa a bolinha se não há nada novo.
   useEffect(() => {
     const clear = () => {
-      if (document.visibilityState === 'visible') setAppBadge(0)
+      if (document.visibilityState === 'visible') {
+        setAppBadge(0)
+        // Fecha os avisos da bandeja: o número do ícone some junto.
+        if ('serviceWorker' in navigator) {
+          void navigator.serviceWorker.ready
+            .then((reg) => reg.getNotifications())
+            .then((list) => list.forEach((n) => n.close()))
+            .catch(() => undefined)
+        }
+      }
     }
     clear()
     document.addEventListener('visibilitychange', clear)
