@@ -205,7 +205,7 @@ export default function UserProfile({
                 )}
                 {profile.capacity ? <p className="muted" style={{ margin: '4px 0 0' }}>👥 Capacidade: {profile.capacity} pessoas</p> : null}
                 {profile.styles && <p className="muted" style={{ margin: '4px 0 0' }}>🎶 {profile.account_type === 'contractor' ? 'Procura' : 'Toca'}: {profile.styles}</p>}
-                {profile.instrument && <p className="muted" style={{ margin: '4px 0 0' }}>🎸 Toca: {profile.instrument}</p>}
+                {!profile.is_band && profile.instrument && <p className="muted" style={{ margin: '4px 0 0' }}>🎸 Toca: {profile.instrument}</p>}
                 {profile.format && <p className="muted" style={{ margin: '4px 0 0' }}>🎤 Formato: {profile.format}</p>}
                 {profile.repertoire && (
                   <p className="muted" style={{ margin: '4px 0 0' }}>
@@ -233,7 +233,7 @@ export default function UserProfile({
                     )}
                   </div>
                 )}
-                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && profile.account_type !== 'contractor' && (
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && !profile.is_band && profile.account_type !== 'contractor' && (
                   <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name} />
                 )}
                 {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (

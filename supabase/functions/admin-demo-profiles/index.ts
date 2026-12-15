@@ -218,6 +218,25 @@ Deno.serve(async (req: Request) => {
     if (action === 'create_band') {
       const name = typeof body.name === 'string' ? body.name.trim() : ''
       if (name.length < 2) throw new HttpError(400, 'Escreva o nome da banda.')
+      if (name.length > 80) throw new HttpError(400, 'Nome da banda muito longo.')
+      const { data: callerProfile } = await admin.from('profiles')
+        .select('account_type').eq('id', userData.user.id).maybeSingle()
+      if (!callerProfile || callerProfile.account_type === 'contractor') {
+        throw new HttpError(403, 'Só conta de músico/banda pode criar o perfil da banda.')
+      }
+      // Trava contra duplicidade: tocar duas vezes (ou tentar de novo depois
+      // de um erro) com o mesmo nome devolve a banda já criada, sem criar outra.
+      const { data: myAccess } = await admin.from('profile_access')
+        .select('target_id').eq('requester_id', userData.user.id).eq('status', 'accepted')
+      const targetIds = (myAccess ?? []).map((row) => row.target_id)
+      if (targetIds.length > 0) {
+        const { data: targets } = await admin.from('profiles')
+          .select('id, display_name').in('id', targetIds)
+        const existing = (targets ?? []).find(
+          (p) => (p.display_name ?? '').trim().toLowerCase() === name.toLowerCase(),
+        )
+        if (existing) return json({ profile: { id: existing.id, display_name: existing.display_name } })
+      }
       const email = `banda-${crypto.randomUUID()}@escuta-autoral.demo`
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
@@ -227,10 +246,15 @@ Deno.serve(async (req: Request) => {
       })
       if (createError || !created.user) throw new HttpError(500, 'Não foi possível criar o perfil da banda.')
       const bandId = created.user.id
-      await admin.from('profiles').update({ display_name: name, account_type: 'artist', is_demo: false }).eq('id', bandId)
-      const { error: accessError } = await admin.from('profile_access')
+      const { error: profileError } = await admin.from('profiles')
+        .update({ display_name: name, account_type: 'artist', is_demo: false, is_band: true }).eq('id', bandId)
+      const { error: accessError } = profileError ? { error: profileError } : await admin.from('profile_access')
         .insert({ requester_id: userData.user.id, target_id: bandId, status: 'accepted' })
-      if (accessError) throw new HttpError(500, 'Perfil criado, mas não consegui liberar seu acesso.')
+      if (accessError) {
+        // Não deixa banda órfã, sem ninguém podendo entrar nela.
+        await admin.auth.admin.deleteUser(bandId).catch(() => undefined)
+        throw new HttpError(500, 'Não consegui criar o perfil da banda. Tente de novo.')
+      }
       return json({ profile: { id: bandId, display_name: name } })
     }
 

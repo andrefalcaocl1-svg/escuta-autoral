@@ -25,6 +25,7 @@ export interface Profile {
   styles?: string
   /** O que o artista toca (ex.: voz e violão, bateria). */
   instrument?: string
+  is_band?: boolean
   whatsapp?: string
   instagram?: string
   contact_email?: string
@@ -60,7 +61,7 @@ export interface Profile {
  * normal, sem selo nem qualquer aviso.
  */
 export const PROFILE_PUBLIC_COLUMNS =
-  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, instrument, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, is_verified, avatar_url, created_at'
+  'id, display_name, bio, city, account_type, venue_type, neighborhood, capacity, styles, instrument, is_band, whatsapp, instagram, contact_email, available_for_shows, format, repertoire, is_verified, avatar_url, created_at'
 
 export interface Gallery {
   id: string
