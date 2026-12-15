@@ -11,6 +11,7 @@ import UserProfile from './components/UserProfile'
 import MyGalleries from './components/MyGalleries'
 import Discover from './components/Discover'
 import FindPeople from './components/FindPeople'
+import ProfileSwitcher from './components/ProfileSwitcher'
 import Communities from './components/Communities'
 import Chat from './components/Chat'
 import Friends from './components/Friends'
@@ -348,6 +349,7 @@ export default function App() {
               🟢 {onlinePeople.length} online agora
             </button>
           )}
+          <ProfileSwitcher userId={session.user.id} />
           <button
             type="button"
             className="avatar-notifications"
