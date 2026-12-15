@@ -29,7 +29,7 @@ export default function ProfileSwitcher({ userId }: { userId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId])
 
-  if (!usingShared && shared.length === 0) return null
+  if (shared.length === 0) return null
 
   async function enter(id: string) {
     setError('')
