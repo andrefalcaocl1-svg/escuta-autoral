@@ -175,11 +175,11 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
 
   // Pedidos para usar meu perfil / resposta ao meu pedido.
   const [{ data: accessIn }, { data: accessOut }] = await Promise.all([
-    client.from('profile_access').select('id, requester_id, status, created_at').eq('target_id', userId).limit(100),
+    client.from('profile_access').select('id, requester_id, status, invited, created_at').eq('target_id', userId).limit(100),
     client.from('profile_access').select('id, target_id, status, invited, created_at, updated_at').eq('requester_id', userId).limit(100),
   ])
-  for (const r of ((accessIn as { id: string; requester_id: string; status: string; created_at: string }[]) ?? [])) {
-    if (r.status !== 'pending') continue
+  for (const r of ((accessIn as { id: string; requester_id: string; status: string; invited?: boolean; created_at: string }[]) ?? [])) {
+    if (r.status !== 'pending' || r.invited) continue
     nameIds.add(r.requester_id)
     items.push({ id: `access-in-${r.id}`, icon: '🙋', tab: 'profile', at: r.created_at,
       text: `{${r.requester_id}} pediu para usar seu perfil. Aceite ou recuse na aba Perfil.` })

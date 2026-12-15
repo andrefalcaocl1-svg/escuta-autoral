@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-interface Row { id: string; requester_id: string; status: string; name: string; invited?: boolean; bandName?: string }
+interface Row { id: string; requester_id: string; target_id: string; status: string; name: string; invited?: boolean; bandName?: string }
 
 /** Pedidos para usar o meu perfil: aceitar, recusar e tirar acesso. */
 export default function ProfileAccessRequests({ userId }: { userId: string }) {
@@ -45,23 +45,34 @@ export default function ProfileAccessRequests({ userId }: { userId: string }) {
         Se não conhece a pessoa, recuse.
       </p>
       {error && <p className="error">{error}</p>}
-      {rows.map((r) => (
+      {rows.map((r) => {
+        // Convite que a própria banda enviou: quem aceita é o músico, nunca a banda.
+        const inviteSentByMe = Boolean(r.invited) && r.target_id === userId
+        // Quem criou a banda (primeiro acesso aceito dela) não pode ser tirado.
+        const isBandCreator = r.target_id === userId && r.status === 'accepted'
+          && rows.find((x) => x.target_id === userId && x.status === 'accepted')?.id === r.id
+        return (
         <div key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 10 }}>
           <span><strong>{r.name}</strong>{' '}
             <span className="muted">{r.invited && r.requester_id === userId
               ? (r.status === 'accepted' ? `você participa de ${r.bandName}` : `${r.bandName} chamou você para participar`)
-              : r.status === 'accepted' ? 'pode usar seu perfil' : 'pediu para usar seu perfil'}</span>
+              : inviteSentByMe
+                ? (r.status === 'accepted' ? 'participa da banda' : 'convite enviado, aguardando a resposta dele')
+                : r.status === 'accepted' ? 'pode usar seu perfil' : 'pediu para usar seu perfil'}</span>
           </span>
           <span className="row">
-            {r.status === 'pending' && <button type="button" onClick={() => void accept(r.id)}>✅ Aceitar</button>}
-            {!(r.status === 'accepted' && rows.find((x) => x.status === 'accepted')?.id === r.id) && (
+            {r.status === 'pending' && !inviteSentByMe && <button type="button" onClick={() => void accept(r.id)}>✅ Aceitar</button>}
+            {!isBandCreator && (
               <button type="button" className="secondary" onClick={() => void remove(r.id)}>
-                {r.status === 'accepted' ? 'Tirar acesso' : 'Recusar'}
+                {r.status === 'accepted'
+                  ? (r.invited && r.requester_id === userId ? 'Sair da banda' : 'Tirar acesso')
+                  : inviteSentByMe ? 'Cancelar convite' : 'Recusar'}
               </button>
             )}
           </span>
         </div>
-      ))}
+        )
+      })}
     </section>
   )
 }
