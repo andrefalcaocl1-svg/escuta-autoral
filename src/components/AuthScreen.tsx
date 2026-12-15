@@ -87,7 +87,7 @@ export default function AuthScreen() {
                   ? 'Para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Banda também entra como artista: é só usar o nome da banda.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
-              <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Seu nome ou nome artístico'}</label>
+              <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome artístico ou nome da banda'}</label>
               <input value={name} onChange={(e) => setName(e.target.value)} required placeholder={accountType === 'contractor' ? 'Ex.: Audio Rebel' : 'Ex.: Ana Silva'} />
             </>
           )}
