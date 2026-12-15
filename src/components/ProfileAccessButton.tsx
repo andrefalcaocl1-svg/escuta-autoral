@@ -47,9 +47,14 @@ export default function ProfileAccessButton({ userId, profileId, profileName }: 
       ) : status === 'pending' ? (
         <span className="muted">⏳ Pedido para usar este perfil enviado — aguardando {profileName} aceitar.</span>
       ) : (
-        <button type="button" className="secondary" disabled={busy} onClick={() => void request()}>
-          🙋 Pedir para usar este perfil
-        </button>
+        <span className="row" style={{ alignItems: 'center' }}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void request()}>
+            🙋 Pedir para usar este perfil
+          </button>
+          <span title="Para os integrantes da banda: peça para usar o perfil da banda e, se o dono aceitar, você entra e posta como a banda."
+            aria-label="Para os integrantes da banda: peça para usar o perfil da banda e, se o dono aceitar, você entra e posta como a banda."
+            style={{ cursor: 'help', fontSize: 18 }}>*</span>
+        </span>
       )}
       {error && <p className="error">{error}</p>}
     </div>
