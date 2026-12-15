@@ -10,6 +10,7 @@ import ProfileTab from './components/ProfileTab'
 import UserProfile from './components/UserProfile'
 import MyGalleries from './components/MyGalleries'
 import Discover from './components/Discover'
+import FindPeople from './components/FindPeople'
 import Communities from './components/Communities'
 import Chat from './components/Chat'
 import Friends from './components/Friends'
@@ -25,7 +26,7 @@ import InstallApp from './components/InstallApp'
 import { setAppBadge } from './lib/push'
 import MiniPlayer from './components/MiniPlayer'
 
-type Tab = 'feed' | 'galleries' | 'discover' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
+type Tab = 'feed' | 'galleries' | 'discover' | 'find' | 'projects' | 'calls' | 'communities' | 'friends' | 'chat' | 'profile' | 'moderation' | 'demo-profiles' | 'notifications'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -419,6 +420,7 @@ export default function App() {
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
+        <button className={tab === 'find' ? 'active' : ''} onClick={() => goTab('find')}>🔎 Encontrar</button>
         <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>
@@ -456,6 +458,7 @@ export default function App() {
           {tab === 'notifications' && <Notifications userId={session.user.id} onGoTab={goTab} />}
           {tab === 'galleries' && (profile?.account_type === 'artist' || actingProject?.kind === 'artist') && <MyGalleries userId={session.user.id} project={null} />}
           {tab === 'discover' && <Discover userId={session.user.id} onViewProfile={setViewingProfileId} />}
+          {tab === 'find' && <FindPeople userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'calls' && profile && <ShowCalls userId={session.user.id} accountType={profile.account_type ?? 'artist'} onViewProfile={setViewingProfileId} />}
           {tab === 'communities' && <Communities userId={session.user.id} onViewProfile={setViewingProfileId} />}
           {tab === 'friends' && (
