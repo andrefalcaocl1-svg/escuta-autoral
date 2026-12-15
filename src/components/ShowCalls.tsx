@@ -370,7 +370,7 @@ export default function ShowCalls({
 
       <ConfirmedShows onViewProfile={onViewProfile} />
 
-      {confirmed.filter((sh) => sh.contractor_id === userId || sh.artist_id === userId).length > 0 && (
+      {confirmed.filter((sh) => (sh.contractor_id === userId || sh.artist_id === userId) && new Date(`${sh.show_date}T23:59:59`) < new Date()).length > 0 && (
         <>
           <h3>⭐ Avaliar shows confirmados</h3>
           {confirmed
