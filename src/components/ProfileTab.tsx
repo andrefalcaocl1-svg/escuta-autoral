@@ -164,10 +164,8 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         )}
         {accountType === 'artist' && (
           <>
-            {!profile.is_band && (<>
             <label>O que você toca</label>
             <input value={instrument} onChange={(e) => setInstrument(e.target.value)} placeholder="Ex.: voz e violão, bateria, baixo, guitarra, teclado" />
-            </>)}
             <label>Estilos que você toca</label>
             <input value={styles} onChange={(e) => setStyles(e.target.value)} placeholder="Ex.: MPB autoral, samba" />
             <label>Repertório</label>
