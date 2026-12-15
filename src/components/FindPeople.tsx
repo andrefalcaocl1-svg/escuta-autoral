@@ -29,12 +29,12 @@ export default function FindPeople({ userId, onViewProfile }: {
       })
   }, [userId])
 
-  const cities = useMemo(() => [...new Set(people.map((p) => p.city).filter(Boolean))].sort(), [people])
+  const cities = useMemo(() => [...new Map(people.map((p) => p.city).filter(Boolean).map((c) => [c!.trim().toLowerCase(), c!.trim()])).values()].sort(), [people])
 
   const results = people.filter((p) => {
     const type = p.account_type === 'contractor' ? 'contractor' : 'artist'
     if (filter !== 'all' && type !== filter) return false
-    if (city && p.city !== city) return false
+    if (city && (p.city ?? '').trim().toLowerCase() !== city.trim().toLowerCase()) return false
     if (onlyAvailable && !p.available_for_shows) return false
     const q = query.trim().toLowerCase()
     if (q && !`${p.display_name} ${p.bio ?? ''} ${p.city ?? ''} ${p.styles ?? ''} ${p.instrument ?? ''}`.toLowerCase().includes(q)) return false

@@ -4,6 +4,7 @@ import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
 import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
 import ProfileAccessRequests from './ProfileAccessRequests'
+import CityInput from './CityInput'
 
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState(profile.display_name)
@@ -146,7 +147,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
         <label>Descrição</label>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Ex.: MPB autoral do Rio — voz, violão e canções próprias. Shows e parcerias por DM." />
         <label>Cidade</label>
-        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ex.: Rio de Janeiro, RJ" />
+        <CityInput value={city} onChange={setCity} />
         {accountType === 'contractor' && (
           <>
             <label>Tipo de espaço</label>
