@@ -420,7 +420,7 @@ export default function App() {
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
         <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>🎧 Descobrir álbuns</button>
-        <button className={tab === 'find' ? 'active' : ''} onClick={() => goTab('find')}>🔎 Encontrar</button>
+        <button className={tab === 'find' ? 'active' : ''} onClick={() => goTab('find')}>🔎 Encontrar artista ou casa de show</button>
         <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
         <button className={tab === 'friends' ? 'active' : ''} onClick={() => goTab('friends')}>

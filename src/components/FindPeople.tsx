@@ -45,7 +45,7 @@ export default function FindPeople({ userId, onViewProfile }: {
 
   return (
     <div>
-      <h2>🔎 Encontrar</h2>
+      <h2>🔎 Encontrar artista ou casa de show</h2>
       <p className="muted">Ache artistas, bandas e casas de show. Toque num nome para ver o perfil e ouvir os álbuns.</p>
       {error && <p className="error">{error}</p>}
       <input value={query} onChange={(e) => setQuery(e.target.value)}
