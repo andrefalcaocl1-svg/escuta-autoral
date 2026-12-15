@@ -258,6 +258,20 @@ Deno.serve(async (req: Request) => {
       return json({ profile: { id: bandId, display_name: name } })
     }
 
+    // Excluir o perfil da banda: só quem tem acesso aceito a ela.
+    if (action === 'delete_band') {
+      const targetId = typeof body.profile_id === 'string' ? body.profile_id : ''
+      if (!targetId) throw new HttpError(400, 'Perfil inválido.')
+      const { data: band } = await admin.from('profiles').select('id, is_band').eq('id', targetId).maybeSingle()
+      if (!band?.is_band) throw new HttpError(403, 'Só perfil de banda pode ser excluído por aqui.')
+      const { data: access } = await admin.from('profile_access').select('id')
+        .eq('requester_id', userData.user.id).eq('target_id', targetId).eq('status', 'accepted').maybeSingle()
+      if (!access) throw new HttpError(403, 'Você não tem acesso a essa banda.')
+      const { error } = await admin.auth.admin.deleteUser(targetId)
+      if (error) throw new HttpError(500, 'Não foi possível excluir a banda.')
+      return json({ deleted: true })
+    }
+
     // Usar o perfil de outro artista/banda: só com pedido aceito pelo dono.
     if (action === 'enter_shared') {
       const targetId = typeof body.profile_id === 'string' ? body.profile_id : ''
