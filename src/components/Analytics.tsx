@@ -31,14 +31,10 @@ export default function Analytics() {
         { label: 'Mensagens no chat', value: messages },
         { label: 'Álbuns/galerias', value: albums },
       ])
-      const { data: postRows } = await supabase.from('feed_posts').select('author_id').limit(1000)
-      const tally = new Map<string, number>()
-      for (const r of ((postRows as { author_id: string }[]) ?? [])) tally.set(r.author_id, (tally.get(r.author_id) ?? 0) + 1)
-      const topIds = [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
-      const { data: topProfs } = topIds.length
-        ? await supabase.from('profiles').select('id, display_name').in('id', topIds.map(([id]) => id)) : { data: [] }
-      const topName = new Map(((topProfs as { id: string; display_name: string }[]) ?? []).map((x) => [x.id, x.display_name]))
-      setTop(topIds.map(([id, n]) => ({ name: topName.get(id) ?? 'Alguém', n })))
+      const { data: accessRows } = await supabase.from('profiles')
+        .select('display_name, access_count').order('access_count', { ascending: false }).limit(10)
+      setTop(((accessRows as { display_name: string; access_count: number }[]) ?? [])
+        .map((x) => ({ name: x.display_name, n: x.access_count ?? 0 })))
       const { data } = await supabase.from('profiles')
         .select('display_name, created_at').order('created_at', { ascending: false }).limit(20)
       setPeople(((data as { display_name: string; created_at: string }[]) ?? [])
@@ -52,8 +48,8 @@ export default function Analytics() {
         {rows.map((r) => <p key={r.label} style={{ margin: '6px 0' }}><strong>{r.value}</strong> · {r.label}</p>)}
       </div>
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Quem mais posta</h3>
-        {top.map((t, i) => <p key={i} style={{ margin: '6px 0' }}>{t.name} <span className="muted">· {t.n} posts</span></p>)}
+        <h3 style={{ marginTop: 0 }}>Quem acessa mais vezes</h3>
+        {top.map((t, i) => <p key={i} style={{ margin: '6px 0' }}>{t.name} <span className="muted">· {t.n} acessos</span></p>)}
       </div>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Perfis mais recentes</h3>
