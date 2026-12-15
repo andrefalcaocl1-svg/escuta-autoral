@@ -264,9 +264,12 @@ Deno.serve(async (req: Request) => {
       if (!targetId) throw new HttpError(400, 'Perfil inválido.')
       const { data: band } = await admin.from('profiles').select('id, is_band').eq('id', targetId).maybeSingle()
       if (!band?.is_band) throw new HttpError(403, 'Só perfil de banda pode ser excluído por aqui.')
-      const { data: access } = await admin.from('profile_access').select('id')
-        .eq('requester_id', userData.user.id).eq('target_id', targetId).eq('status', 'accepted').maybeSingle()
-      if (!access) throw new HttpError(403, 'Você não tem acesso a essa banda.')
+      // Quem está usando o perfil da banda é a própria banda: pode excluir.
+      if (userData.user.id !== targetId) {
+        const { data: access } = await admin.from('profile_access').select('id')
+          .eq('requester_id', userData.user.id).eq('target_id', targetId).eq('status', 'accepted').maybeSingle()
+        if (!access) throw new HttpError(403, 'Você não tem acesso a essa banda.')
+      }
       const { error } = await admin.auth.admin.deleteUser(targetId)
       if (error) throw new HttpError(500, 'Não foi possível excluir a banda.')
       return json({ deleted: true })
