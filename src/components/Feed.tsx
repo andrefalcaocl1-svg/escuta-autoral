@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import AlbumLikeButton from './AlbumLikeButton'
+import PostComments from './PostComments'
 import { resolveImageUrl, supabase } from '../lib/supabase'
 import { formatSupabaseError } from '../lib/errors'
 import UserChip from './UserChip'
@@ -434,6 +435,7 @@ export default function Feed({
                 </button>
               )}
             </div>
+            <PostComments postId={item.post.id} userId={userId} />
           </article>
         ),
       )}
