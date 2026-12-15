@@ -214,6 +214,26 @@ Deno.serve(async (req: Request) => {
     }
     const action = typeof body.action === 'string' ? body.action : ''
 
+    // Criar o perfil da banda direto da própria conta, já com acesso aceito.
+    if (action === 'create_band') {
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      if (name.length < 2) throw new HttpError(400, 'Escreva o nome da banda.')
+      const email = `banda-${crypto.randomUUID()}@escuta-autoral.demo`
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email,
+        password: crypto.randomUUID() + crypto.randomUUID(),
+        email_confirm: true,
+        user_metadata: { display_name: name, account_type: 'artist' },
+      })
+      if (createError || !created.user) throw new HttpError(500, 'Não foi possível criar o perfil da banda.')
+      const bandId = created.user.id
+      await admin.from('profiles').update({ display_name: name, account_type: 'artist', is_demo: false }).eq('id', bandId)
+      const { error: accessError } = await admin.from('profile_access')
+        .insert({ requester_id: userData.user.id, target_id: bandId, status: 'accepted' })
+      if (accessError) throw new HttpError(500, 'Perfil criado, mas não consegui liberar seu acesso.')
+      return json({ profile: { id: bandId, display_name: name } })
+    }
+
     // Usar o perfil de outro artista/banda: só com pedido aceito pelo dono.
     if (action === 'enter_shared') {
       const targetId = typeof body.profile_id === 'string' ? body.profile_id : ''
