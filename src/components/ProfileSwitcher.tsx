@@ -50,12 +50,6 @@ export default function ProfileSwitcher({ userId }: { userId: string }) {
           position: 'fixed', left: 16, right: 16, top: 150, zIndex: 60,
           maxWidth: 420, margin: '0 auto', display: 'block',
         }}>
-          {usingShared && (
-            <button type="button" className="secondary" style={{ width: '100%', marginBottom: 8, textAlign: 'left' }}
-              onClick={() => void returnToAdmin().catch((e) => setError(e instanceof Error ? e.message : 'Erro ao voltar.'))}>
-              ← Voltar para {adminReturn!.admin_name}
-            </button>
-          )}
           {shared.map((p) => (
             <button key={p.id} type="button" className="secondary"
               style={{ width: '100%', marginBottom: 8, textAlign: 'left', display: 'flex', gap: 8, alignItems: 'center' }}
