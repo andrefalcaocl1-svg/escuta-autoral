@@ -158,6 +158,11 @@ export default function App() {
     })
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      // Ao entrar no aplicativo, sempre cai no Feed.
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+        setTab('feed')
+        setViewingProfileId(null)
+      }
       setSession(s)
     })
     return () => listener.subscription.unsubscribe()
