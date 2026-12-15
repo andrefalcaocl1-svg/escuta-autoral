@@ -35,6 +35,8 @@ export default function App() {
   // Perfil de outra pessoa aberto (a partir do Descobrir ou do Chat).
   const [viewingProfileId, setViewingProfileId] = useState<string | null>(null)
   const [viewingProjectId, setViewingProjectId] = useState<string | null>(null)
+  const [onlinePeople, setOnlinePeople] = useState<{ id: string; name: string; avatar: string | null }[] | null>(null)
+  const [showOnline, setShowOnline] = useState(false)
   // Pessoa com quem abrir o chat ao trocar para a aba Conversas.
   const [chatTargetId, setChatTargetId] = useState<string | null>(null)
   // Sininho: quantos pedidos pendentes (para mim, como dono) e quantas
@@ -67,6 +69,28 @@ export default function App() {
   }, [actingProject, actingRestored])
 
   useEffect(() => { localStorage.removeItem('ea-acting-project'); setActingRestored(true) }, [])
+
+  // Presença: quem está com o aplicativo aberto agora (igual à Galeria).
+  useEffect(() => {
+    if (!session?.user || !supabase) { setOnlinePeople(null); return }
+    const userId = session.user.id
+    const channel = supabase.channel('online', { config: { presence: { key: userId } } })
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState() as Record<string, { name?: string; avatar?: string | null }[]>
+        setOnlinePeople(
+          Object.entries(state)
+            .map(([id, metas]) => ({ id, name: metas[0]?.name || 'Usuário', avatar: metas[0]?.avatar ?? null }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        )
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          void channel.track({ name: profile?.display_name || 'Usuário', avatar: profile?.avatar_url ?? null })
+        }
+      })
+    return () => { void supabase?.removeChannel(channel) }
+  }, [session, profile?.display_name, profile?.avatar_url])
 
   useEffect(() => {
     setAppBadge(notificationsCount + unreadMessagesCount + pendingFriendRequestsCount)
@@ -317,6 +341,12 @@ export default function App() {
             <span className="muted">{profile?.display_name || 'Você'}</span>
           )}
           {profile?.is_admin && <span className="badge ok">Administrador</span>}
+          {profile?.is_admin && onlinePeople !== null && (
+            <button type="button" className="badge" style={{ cursor: 'pointer' }}
+              title="Ver quem está online agora" onClick={() => setShowOnline(true)}>
+              🟢 {onlinePeople.length} online agora
+            </button>
+          )}
           <button
             type="button"
             className="avatar-notifications"
@@ -341,6 +371,26 @@ export default function App() {
           </button>
         </div>
       </header>
+      {showOnline && profile?.is_admin && (
+        <div className="lightbox" onClick={() => setShowOnline(false)}>
+          <div className="card" style={{ maxWidth: 420, width: '100%', maxHeight: '80vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginTop: 0 }}>🟢 Online agora ({onlinePeople?.length ?? 0})</h2>
+            {(onlinePeople ?? []).map((person) => (
+              <button key={person.id} type="button" className="secondary"
+                style={{ display: 'flex', gap: 10, alignItems: 'center', width: '100%', marginBottom: 8, textAlign: 'left' }}
+                onClick={() => { setShowOnline(false); setViewingProfileId(person.id) }}>
+                {person.avatar ? (
+                  <img className="avatar-sm" src={resolveImageUrl('avatars', person.avatar) ?? ''} alt={person.name} />
+                ) : (
+                  <span className="avatar-sm demo-avatar-fallback">{person.name.slice(0, 1).toUpperCase()}</span>
+                )}
+                <span>{person.name}</span>
+              </button>
+            ))}
+            <button type="button" onClick={() => setShowOnline(false)}>Fechar</button>
+          </div>
+        </div>
+      )}
       {actingProject && (
         <div className="demo-banner" role="status">
           <span>
