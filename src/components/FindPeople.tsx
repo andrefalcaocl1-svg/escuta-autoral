@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
 import UserChip from './UserChip'
 import ProfileAccessButton from './ProfileAccessButton'
+import InviteToBandButton from './InviteToBandButton'
 
 type Filter = 'all' | 'artist' | 'contractor'
 
@@ -18,9 +19,12 @@ export default function FindPeople({ userId, onViewProfile }: {
   const [style, setStyle] = useState('')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [error, setError] = useState('')
+  const [viewerIsBand, setViewerIsBand] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
+    void supabase.from('profiles').select('is_band').eq('id', userId).single()
+      .then(({ data }) => setViewerIsBand(Boolean((data as { is_band?: boolean })?.is_band)))
     void supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS)
       .neq('id', userId).order('display_name', { ascending: true }).limit(500)
       .then(({ data, error }) => {
@@ -86,6 +90,9 @@ export default function FindPeople({ userId, onViewProfile }: {
           </div>
           {p.is_band && (
             <ProfileAccessButton userId={userId} profileId={p.id} profileName={p.display_name || 'Usuário'} />
+          )}
+          {viewerIsBand && !p.is_band && p.account_type !== 'contractor' && (
+            <InviteToBandButton bandId={userId} artistId={p.id} artistName={p.display_name || 'Usuário'} />
           )}
         </section>
       ))}

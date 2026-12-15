@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-interface Row { id: string; requester_id: string; status: string; name: string }
+interface Row { id: string; requester_id: string; status: string; name: string; invited?: boolean; bandName?: string }
 
 /** Pedidos para usar o meu perfil: aceitar, recusar e tirar acesso. */
 export default function ProfileAccessRequests({ userId }: { userId: string }) {
@@ -10,14 +10,15 @@ export default function ProfileAccessRequests({ userId }: { userId: string }) {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const { data } = await supabase.from('profile_access').select('id, requester_id, status')
-      .eq('target_id', userId).order('created_at', { ascending: true })
-    const list = (data as { id: string; requester_id: string; status: string }[]) ?? []
-    const ids = list.map((r) => r.requester_id)
+    const { data } = await supabase.from('profile_access').select('id, requester_id, target_id, status, invited')
+      .or(`target_id.eq.${userId},and(requester_id.eq.${userId},invited.eq.true)`)
+      .order('created_at', { ascending: true })
+    const list = (data as { id: string; requester_id: string; target_id: string; status: string; invited?: boolean }[]) ?? []
+    const ids = [...new Set(list.flatMap((r) => [r.requester_id, r.target_id]))]
     const { data: profs } = ids.length
       ? await supabase.from('profiles').select('id, display_name').in('id', ids) : { data: [] }
     const byId = new Map(((profs as { id: string; display_name: string }[]) ?? []).map((p) => [p.id, p.display_name]))
-    setRows(list.map((r) => ({ ...r, name: byId.get(r.requester_id) ?? 'Usuário' })))
+    setRows(list.map((r) => ({ ...r, name: byId.get(r.requester_id) ?? 'Usuário', bandName: byId.get(r.target_id) ?? 'banda' })))
   }, [userId])
 
   useEffect(() => { void load() }, [load])
@@ -47,7 +48,9 @@ export default function ProfileAccessRequests({ userId }: { userId: string }) {
       {rows.map((r) => (
         <div key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 10 }}>
           <span><strong>{r.name}</strong>{' '}
-            <span className="muted">{r.status === 'accepted' ? 'pode usar seu perfil' : 'pediu para usar seu perfil'}</span>
+            <span className="muted">{r.invited && r.requester_id === userId
+              ? (r.status === 'accepted' ? `você participa de ${r.bandName}` : `${r.bandName} chamou você para participar`)
+              : r.status === 'accepted' ? 'pode usar seu perfil' : 'pediu para usar seu perfil'}</span>
           </span>
           <span className="row">
             {r.status === 'pending' && <button type="button" onClick={() => void accept(r.id)}>✅ Aceitar</button>}
