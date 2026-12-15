@@ -84,7 +84,7 @@ export default function FindPeople({ userId, onViewProfile }: {
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button type="button" className="secondary" onClick={() => onViewProfile(p.id)}>Ver perfil</button>
           </div>
-          {p.account_type !== 'contractor' && (
+          {p.is_band && (
             <ProfileAccessButton userId={userId} profileId={p.id} profileName={p.display_name || 'Usuário'} />
           )}
         </section>

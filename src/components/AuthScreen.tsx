@@ -76,7 +76,7 @@ export default function AuthScreen() {
               <label>Que tipo de conta você quer?</label>
               <div className="row">
                 <button type="button" className={accountType === 'artist' ? '' : 'secondary'} onClick={() => setAccountType('artist')}>
-                  🎤 Músico/banda
+                  🎤 Músico
                 </button>
                 <button type="button" className={accountType === 'contractor' ? '' : 'secondary'} onClick={() => setAccountType('contractor')}>
                   🎧 Contratante / casa de show
@@ -87,7 +87,7 @@ export default function AuthScreen() {
                   ? 'Faça seu perfil de artista para divulgar seus álbuns, vídeos e fotos e ser encontrado por quem contrata. Dentro do site você pode criar o perfil da sua banda — e cada integrante pede para usar o perfil dela.'
                     : 'Para casas de show, bares e eventos: perfil do espaço, ficha e contato para os músicos falarem com você.'}
               </p>
-              <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome artístico ou nome da banda'}</label>
+              <label>{accountType === 'contractor' ? 'Nome da casa ou evento' : 'Nome artístico'}</label>
               <input value={name} onChange={(e) => setName(e.target.value)} required placeholder={accountType === 'contractor' ? 'Ex.: Audio Rebel' : 'Ex.: Ana Silva'} />
             </>
           )}

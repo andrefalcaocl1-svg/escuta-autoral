@@ -234,7 +234,7 @@ export default function UserProfile({
                     )}
                   </div>
                 )}
-                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && !viewerIsBand && profile.account_type !== 'contractor' && (
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && !viewerIsBand && profile.is_band && (
                   <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name} />
                 )}
                 {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (

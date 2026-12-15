@@ -110,7 +110,7 @@ export default function Friends({
         <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           {actions}
         </div>
-        {profile.account_type !== 'contractor' && (
+        {profile.is_band && (
           <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name || 'Usuário'} />
         )}
       </div>
