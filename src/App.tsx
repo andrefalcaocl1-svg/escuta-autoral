@@ -101,10 +101,7 @@ export default function App() {
   // Ao abrir/voltar ao aplicativo, limpa a bolinha se não há nada novo.
   useEffect(() => {
     const clear = () => {
-      if (document.visibilityState === 'visible'
-        && notificationsCount + unreadMessagesCount + pendingFriendRequestsCount === 0) {
-        setAppBadge(0)
-      }
+      if (document.visibilityState === 'visible') setAppBadge(0)
     }
     clear()
     document.addEventListener('visibilitychange', clear)
