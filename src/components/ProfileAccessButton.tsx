@@ -9,6 +9,7 @@ export default function ProfileAccessButton({ userId, profileId, profileName }: 
   const [status, setStatus] = useState<'none' | 'pending' | 'accepted' | 'loading'>('loading')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
 
   useEffect(() => {
     if (!supabase || userId === profileId) return
@@ -51,10 +52,15 @@ export default function ProfileAccessButton({ userId, profileId, profileName }: 
           <button type="button" className="secondary" disabled={busy} onClick={() => void request()}>
             🙋 Pedir para usar este perfil
           </button>
-          <span title="Para os integrantes da banda: peça para usar o perfil da banda e, se o dono aceitar, você entra e posta como a banda."
-            aria-label="Para os integrantes da banda: peça para usar o perfil da banda e, se o dono aceitar, você entra e posta como a banda."
-            style={{ cursor: 'help', fontSize: 18 }}>*</span>
+          <button type="button" className="secondary" aria-label="O que é pedir para usar este perfil?"
+            onClick={() => setShowHelp(!showHelp)}
+            style={{ padding: '2px 10px', fontSize: 18 }}>*</button>
         </span>
+      )}
+      {showHelp && status === 'none' && (
+        <p className="muted" style={{ marginTop: 8 }}>
+          * Para os integrantes da banda: peça para usar o perfil da banda e, se o dono aceitar, você entra e posta como a banda.
+        </p>
       )}
       {error && <p className="error">{error}</p>}
     </div>
