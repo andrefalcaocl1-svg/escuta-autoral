@@ -1,4 +1,4 @@
-const CACHE = 'escuta-autoral-v3'
+const CACHE = 'escuta-autoral-v4'
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/','/manifest.webmanifest','/api/icon?name=icon-192.png','/api/icon?name=icon-512.png'])))
   self.skipWaiting()
