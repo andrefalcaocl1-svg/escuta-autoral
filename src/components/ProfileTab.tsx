@@ -200,7 +200,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
     {profile.account_type !== 'contractor' && !profile.is_band && <CreateBand />}
     <ProfilePhotos profileId={profile.id} canEdit />
     <YoutubeVideos profileId={profile.id} canEdit />
-    {profile.is_band ? <DeleteBand bandId={profile.id} bandName={profile.display_name} /> : <DeleteAccount name={profile.display_name} />}
+    {profile.is_band ? <DeleteBand bandId={profile.id} bandName={profile.display_name} /> : !profile.is_admin && <DeleteAccount name={profile.display_name} />}
     </>
   )
 }
