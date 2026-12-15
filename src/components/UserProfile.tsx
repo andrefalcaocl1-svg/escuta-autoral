@@ -47,6 +47,7 @@ export default function UserProfile({
   const [relation, setRelation] = useState<Relation>({ friendship: null, blockedByMe: false })
   const [busy, setBusy] = useState(false)
   const [viewerType, setViewerType] = useState<'artist' | 'contractor' | 'producer'>('artist')
+  const [viewerIsBand, setViewerIsBand] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invite, setInvite] = useState({ show_date: '', show_time: '', fee: '', message: '' })
   const [rating, setRating] = useState<{ avg: number; count: number } | null>(null)
@@ -99,8 +100,8 @@ export default function UserProfile({
     if (!supabase) return
     const { data: prof } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', profileId).single()
     if (prof) setProfile(prof as Profile)
-    const { data: me } = await supabase.from('profiles').select('account_type').eq('id', userId).single()
-    if (me) setViewerType(((me as { account_type?: string }).account_type as 'artist' | 'contractor' | 'producer') ?? 'artist')
+    const { data: me } = await supabase.from('profiles').select('account_type, is_band').eq('id', userId).single()
+    if (me) { setViewerType(((me as { account_type?: string }).account_type as 'artist' | 'contractor' | 'producer') ?? 'artist'); setViewerIsBand(Boolean((me as { is_band?: boolean }).is_band)) }
     const { data, error: rpcError } = await supabase.rpc('discover_galleries')
     if (rpcError) setError(rpcError.message)
     setItems(((data as DiscoverGallery[]) ?? []).filter((g) => g.owner_id === profileId))
@@ -233,7 +234,7 @@ export default function UserProfile({
                     )}
                   </div>
                 )}
-                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && profile.account_type !== 'contractor' && (
+                {profile.bio && <p className="muted" style={{ margin: '4px 0 0' }}>{profile.bio}</p>}                {!isOwn && !viewerIsBand && profile.account_type !== 'contractor' && (
                   <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name} />
                 )}
                 {!isOwn && viewerType === 'contractor' && profile.account_type === 'artist' && (
