@@ -12,6 +12,7 @@ import MyGalleries from './components/MyGalleries'
 import Discover from './components/Discover'
 import FindPeople from './components/FindPeople'
 import ProfileSwitcher from './components/ProfileSwitcher'
+import CreateBandButton from './components/CreateBandButton'
 import Communities from './components/Communities'
 import Chat from './components/Chat'
 import Friends from './components/Friends'
@@ -377,6 +378,7 @@ export default function App() {
               🟢 {onlinePeople.length} online agora
             </button>
           )}
+          {profile?.account_type !== 'contractor' && !profile?.is_band && <CreateBandButton />}
           <ProfileSwitcher userId={session.user.id} />
           <button
             type="button"
