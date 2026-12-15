@@ -11,6 +11,7 @@ import {
 } from '../lib/friends'
 import { PROFILE_PUBLIC_COLUMNS, type Friendship, type Profile, type UserBlock } from '../lib/types'
 import UserChip from './UserChip'
+import ProfileAccessButton from './ProfileAccessButton'
 
 /**
  * Aba Amigos: pedidos de amizade recebidos/enviados, lista de amigos
@@ -109,6 +110,9 @@ export default function Friends({
         <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           {actions}
         </div>
+        {profile.account_type !== 'contractor' && (
+          <ProfileAccessButton userId={userId} profileId={profile.id} profileName={profile.display_name || 'Usuário'} />
+        )}
       </div>
     )
   }
