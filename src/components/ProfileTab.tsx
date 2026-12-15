@@ -4,6 +4,7 @@ import { PROFILE_PUBLIC_COLUMNS, type Profile } from '../lib/types'
 import YoutubeVideos from './YoutubeVideos'
 import ProfilePhotos from './ProfilePhotos'
 import ProfileAccessRequests from './ProfileAccessRequests'
+import PushCard from './PushCard'
 import CityInput from './CityInput'
 
 export default function ProfileTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
@@ -190,6 +191,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
       </form>
     </div>
     <ProfileAccessRequests userId={profile.id} />
+    <PushCard userId={profile.id} />
     <ProfilePhotos profileId={profile.id} canEdit />
     <YoutubeVideos profileId={profile.id} canEdit />
     </>
