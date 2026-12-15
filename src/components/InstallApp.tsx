@@ -9,9 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
 /** Botão "Instalar o aplicativo" — aparece quando o navegador permite. */
 export default function InstallApp({ userId }: { userId?: string }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
-  const [dismissed, setDismissed] = useState(
-    () => sessionStorage.getItem('ea-install-dismissed') === '1',
-  )
+  const [dismissed, setDismissed] = useState(false)
   const installed = window.matchMedia('(display-mode: standalone)').matches
 
   // Fechado, o convite volta a cada 2 minutos.
@@ -71,7 +69,7 @@ export default function InstallApp({ userId }: { userId?: string }) {
         <button
           type="button"
           className="secondary"
-          onClick={() => { sessionStorage.setItem('ea-install-dismissed', '1'); setDismissed(true) }}
+          onClick={() => setDismissed(true)}
         >
           Agora não
         </button>
