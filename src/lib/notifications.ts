@@ -68,6 +68,13 @@ export async function fetchNotifications(userId: string): Promise<NotificationIt
       nameIds.add(like.user_id)
       items.push({ id: `feed-like-${like.id}`, icon: '❤️', tab: 'feed', at: like.created_at, text: `{${like.user_id}} curtiu seu post no feed` })
     }
+    const { data: comments } = await client.from('feed_comments')
+      .select('id, post_id, user_id, body, created_at').in('post_id', postIds)
+      .neq('user_id', userId).order('created_at', { ascending: false }).limit(50)
+    for (const c of ((comments as { id: string; user_id: string; body: string; created_at: string }[]) ?? [])) {
+      nameIds.add(c.user_id)
+      items.push({ id: `feed-comment-${c.id}`, icon: '💬', tab: 'feed', at: c.created_at, text: `{${c.user_id}} comentou seu post: “${c.body.slice(0, 80)}”` })
+    }
   }
 
   const myGalleryRows = (myGalleries.data as { id: string; title: string }[]) ?? []
