@@ -260,6 +260,27 @@ Deno.serve(async (req: Request) => {
 
     // Excluir a própria conta de vez (artista ou contratante).
     if (action === 'delete_account') {
+      const { data: me } = await admin.from('profiles')
+        .select('is_admin, is_band').eq('id', userData.user.id).maybeSingle()
+      // Trava: administrador nunca se exclui por aqui (o site ficaria sem dono).
+      if (me?.is_admin) throw new HttpError(403, 'A conta de administrador não pode ser excluída por aqui.')
+      if (me?.is_band) throw new HttpError(403, 'Perfil de banda se exclui pelo cartão Excluir perfil da banda.')
+      // Trava: quem é o único integrante com acesso a uma banda precisa
+      // excluir a banda (ou deixar outro integrante entrar) antes, senão
+      // a banda fica órfã, sem ninguém podendo entrar nela.
+      const { data: myBands } = await admin.from('profile_access')
+        .select('target_id').eq('requester_id', userData.user.id).eq('status', 'accepted')
+      for (const row of myBands ?? []) {
+        const { data: target } = await admin.from('profiles')
+          .select('display_name, is_band').eq('id', row.target_id).maybeSingle()
+        if (!target?.is_band) continue
+        const { count } = await admin.from('profile_access')
+          .select('id', { count: 'exact', head: true })
+          .eq('target_id', row.target_id).eq('status', 'accepted')
+        if ((count ?? 0) <= 1) {
+          throw new HttpError(403, `Você é a única pessoa que usa o perfil da banda ${target.display_name}. Exclua a banda antes, ou deixe outro integrante entrar nela.`)
+        }
+      }
       const { error } = await admin.auth.admin.deleteUser(userData.user.id)
       if (error) throw new HttpError(500, 'Não foi possível excluir a conta.')
       return json({ deleted: true })
