@@ -196,7 +196,7 @@ export default function ProfileTab({ profile, onSaved }: { profile: Profile; onS
     </div>
     <ProfileAccessRequests userId={profile.id} />
     <PushCard userId={profile.id} />
-    {profile.account_type !== 'contractor' && <CreateBand />}
+    {profile.account_type !== 'contractor' && !profile.is_band && <CreateBand />}
     {profile.is_band && <DeleteBand bandId={profile.id} bandName={profile.display_name} />}
     <ProfilePhotos profileId={profile.id} canEdit />
     <YoutubeVideos profileId={profile.id} canEdit />
