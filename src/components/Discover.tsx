@@ -12,6 +12,7 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
   const [error, setError] = useState('')
   const [openGallery, setOpenGallery] = useState<Gallery | null>(null)
   const [photos, setPhotos] = useState<Photo[]>([])
+  const [query, setQuery] = useState('')
 
   async function load() {
     if (!supabase) return
@@ -48,13 +49,15 @@ export default function Discover({ userId, onViewProfile }: { userId: string; on
 
   return (
     <div>
-      <h2>Descobrir</h2>
+      <h2>🎧 Descobrir álbuns</h2>
       <p className="muted">Álbuns públicos de outros músicos: aperte o play, ouça o álbum inteiro e curta os que você gostar.</p>
+      <input value={query} onChange={(e) => setQuery(e.target.value)}
+        placeholder="Buscar pelo nome do álbum ou da banda/artista..." />
       {error && <div className="error">{error}</div>}
       {items.length === 0 ? (
         <p className="muted">Nenhum álbum de outras pessoas por aqui ainda. Convide alguém para criar uma conta.</p>
       ) : (
-        items.map((item) => (
+        items.filter((item) => !query.trim() || `${item.title} ${item.owner_name}`.toLowerCase().includes(query.trim().toLowerCase())).map((item) => (
           <div key={item.gallery_id} className="card">
             <button
               type="button"
