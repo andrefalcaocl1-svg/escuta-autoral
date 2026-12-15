@@ -374,7 +374,7 @@ export default function ShowCalls({
         <>
           <h3>⭐ Avaliar shows confirmados</h3>
           {confirmed
-            .filter((sh) => sh.contractor_id === userId || sh.artist_id === userId)
+            .filter((sh) => (sh.contractor_id === userId || sh.artist_id === userId) && new Date(`${sh.show_date}T23:59:59`) < new Date())
             .map((show) => {
               const key = `${show.source}-${show.source_id}`
               const other = show.contractor_id === userId ? show.artist : show.contractor
