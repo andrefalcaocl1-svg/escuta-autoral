@@ -35,7 +35,7 @@ export default function InstallApp({ userId }: { userId?: string }) {
   )
   const showPush = Boolean(userId) && pushSupported() && Notification.permission === 'default'
     && localStorage.getItem('ea-push-dismissed') !== '1'
-  if (showPush) {
+  if (showPush && (installed || dismissed)) {
     return (
       <div className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <span>🔔 <strong>Ative as notificações</strong> para saber na hora de candidaturas, convites e mensagens — com bolinha no ícone do aplicativo.</span>
