@@ -10,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 export default function InstallApp({ userId }: { userId?: string }) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem('ea-install-dismissed') === '1',
+    () => sessionStorage.getItem('ea-install-dismissed') === '1',
   )
   const installed = window.matchMedia('(display-mode: standalone)').matches
 
@@ -45,7 +45,7 @@ export default function InstallApp({ userId }: { userId?: string }) {
       </div>
     )
   }
-  if (installed || dismissed || !promptEvent) return null
+  if (installed || dismissed) return null
   return (
     <div className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
       <span>📱 <strong>Instale a Escuta Autoral</strong> como aplicativo no seu celular, de graça.</span>
@@ -53,6 +53,7 @@ export default function InstallApp({ userId }: { userId?: string }) {
         <button
           type="button"
           onClick={() => void (async () => {
+            if (!promptEvent) { window.alert('Para instalar: toque nos três pontinhos do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.'); return }
             await promptEvent.prompt()
             const choice = await promptEvent.userChoice
             if (choice.outcome === 'accepted') setPromptEvent(null)
@@ -63,7 +64,7 @@ export default function InstallApp({ userId }: { userId?: string }) {
         <button
           type="button"
           className="secondary"
-          onClick={() => { localStorage.setItem('ea-install-dismissed', '1'); setDismissed(true) }}
+          onClick={() => { sessionStorage.setItem('ea-install-dismissed', '1'); setDismissed(true) }}
         >
           Agora não
         </button>
