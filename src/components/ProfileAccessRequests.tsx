@@ -54,9 +54,11 @@ export default function ProfileAccessRequests({ userId }: { userId: string }) {
           </span>
           <span className="row">
             {r.status === 'pending' && <button type="button" onClick={() => void accept(r.id)}>✅ Aceitar</button>}
-            <button type="button" className="secondary" onClick={() => void remove(r.id)}>
-              {r.status === 'accepted' ? 'Tirar acesso' : 'Recusar'}
-            </button>
+            {!(r.status === 'accepted' && rows.find((x) => x.status === 'accepted')?.id === r.id) && (
+              <button type="button" className="secondary" onClick={() => void remove(r.id)}>
+                {r.status === 'accepted' ? 'Tirar acesso' : 'Recusar'}
+              </button>
+            )}
           </span>
         </div>
       ))}
