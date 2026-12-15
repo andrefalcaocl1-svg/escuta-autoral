@@ -419,7 +419,7 @@ export default function App() {
         {(profile?.account_type === 'artist' || actingProject?.kind === 'artist') && (
           <button className={tab === 'galleries' ? 'active' : ''} onClick={() => goTab('galleries')}>Meus Álbuns</button>
         )}
-        <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>Descobrir</button>
+        <button className={tab === 'discover' ? 'active' : ''} onClick={() => goTab('discover')}>🎧 Descobrir álbuns</button>
         <button className={tab === 'find' ? 'active' : ''} onClick={() => goTab('find')}>🔎 Encontrar</button>
         <button className={tab === 'calls' ? 'active' : ''} onClick={() => goTab('calls')}>📣 Chamadas</button>
         <button className={tab === 'communities' ? 'active' : ''} onClick={() => goTab('communities')}>Comunidades</button>
