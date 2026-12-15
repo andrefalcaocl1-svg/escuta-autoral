@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 
-type StepTab = 'profile' | 'galleries' | 'friends' | 'feed'
+type StepTab = 'feed' | 'galleries' | 'friends' | 'profile' | 'find'
 
 interface Step {
   key: string
@@ -44,6 +44,9 @@ export default function Onboarding({
         client.from('profile_photos').select('id', { count: 'exact', head: true })
           .eq('user_id', profile.id),
       ])
+      const { count: bandCount } = await client.from('profile_access')
+        .select('id', { count: 'exact', head: true })
+        .or(`requester_id.eq.${profile.id},target_id.eq.${profile.id}`)
       const galleryIds = ((galleries as { id: string }[]) ?? []).map((g) => g.id)
       let photosCount = 0
       if (galleryIds.length) {
@@ -65,6 +68,7 @@ export default function Onboarding({
         { key: 'photos', label: 'Suba suas músicas no álbum', hint: 'Todo mundo logado vai poder ouvir e curtir', tab: 'galleries', done: photosCount > 0 },
         { key: 'friends', label: 'Faça amizades', hint: 'Amigos podem conversar com você', tab: 'friends', done: (friendsCount ?? 0) > 0 },
         { key: 'feed', label: 'Poste algo no feed', hint: 'Apresente-se para a comunidade', tab: 'feed', done: (feedCount ?? 0) > 0 },
+        { key: 'banda', label: 'É de uma banda? Peça para usar o perfil dela', hint: 'Abra o perfil da banda e toque em Pedir para usar este perfil', tab: 'find', done: (bandCount ?? 0) > 0 },
       ])
     })()
   }, [profile, dismissed])
