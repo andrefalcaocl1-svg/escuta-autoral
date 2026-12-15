@@ -14,6 +14,13 @@ export default function InstallApp({ userId }: { userId?: string }) {
   )
   const installed = window.matchMedia('(display-mode: standalone)').matches
 
+  // Fechado, o convite volta a cada 2 minutos.
+  useEffect(() => {
+    if (!dismissed) return
+    const t = window.setTimeout(() => setDismissed(false), 2 * 60 * 1000)
+    return () => window.clearTimeout(t)
+  }, [dismissed])
+
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault()
