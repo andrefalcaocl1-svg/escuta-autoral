@@ -1,5 +1,21 @@
 [
   {
+    "id": "eventos-2026-12-18",
+    "kind": "agenda",
+    "title": "Agenda de eventos atualizada: fim de dezembro e janeiro no Rio",
+    "body": "Barão Vermelho e Chico Chico no Circo Voador, Dominic Miller no Manouche, Audio Rebel, Experience Music e mais. Veja as datas e programe-se.",
+    "link_url": "/eventos.html",
+    "created_at": "2026-12-18T10:57:00-03:00"
+  },
+  {
+    "id": "noticia-rio2c-edital-2026-12-18",
+    "kind": "news",
+    "title": "Notícias da semana: Rio2C abre PitchingShow e edital do RJ paga R$ 10 mil",
+    "body": "Inscrição grátis no PitchingShow do Rio2C 2027 (só 300 vagas, até 14/01), 600 vagas de R$ 10 mil no Cultura Presente ao Vivo e a Cores e o lançamento de “Aquário”, de Cassiani Tasca e Bernardo Flesch.",
+    "link_url": "/noticias.html",
+    "created_at": "2026-12-18T10:56:00-03:00"
+  },
+  {
     "id": "eventos-2026-12-13",
     "kind": "agenda",
     "title": "Agenda de eventos da cena independente atualizada",
